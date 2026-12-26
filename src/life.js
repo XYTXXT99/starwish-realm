@@ -116,7 +116,7 @@ export function farm(a,u,d){
 }
 export function house(a,u,d){
  const {btn,tabs}=u,g=a.g
- const act=[ 'rest','rest','craft','rest','dress','journal','rest','craft','craft','fish','jobs','awards','farm','harp','rest','dress']
+ const act=[ 'rest','rest','craft','rest','dress','journal','rest','craft','craft','fish','journal','awards','farm','harp','rest','dress']
  const selected=g.room.find(s=>s.x===d.x&&s.y===d.y)
  const stock=i=>(g.decor[i]||0)-g.room.filter(q=>q.i===i).length
  const select=(x,y)=>{
@@ -137,7 +137,7 @@ export function house(a,u,d){
  ${d.hold!=null?row(col(C.furnitureNames[d.hold],'选择要放置的空位置'),btn('取消',()=>{d.hold=null;d.move=null;a.refresh()})):
  selected?row(col(C.furnitureNames[pick]),actions(act[pick]?btn('互动',()=>a.open(act[pick]),'primary'):'',btn('移动',()=>{d.move=selected;d.hold=pick;a.refresh()}),btn('收起',()=>{g.room.splice(g.room.indexOf(selected),1);a.refresh()}))):
  note('选取下方物品后点空位摆放，点家具可移动或收起。')}
- ${heading('家园仓库',actions(btn('换地板',()=>{g.floor=(g.floor+1)%4;a.refresh()},'light'),btn('家居铺',()=>a.open('shop',{tab:2}),'light')))}
+ ${heading('家园仓库',actions(btn('幻兽庭院',()=>a.open('meadow'),'primary'),btn('换地板',()=>{g.floor=(g.floor+1)%4;a.refresh()},'light'),btn('家居铺',()=>a.open('shop',{tab:2}),'light')))}
  ${grid(Object.keys(g.decor).map(Number).filter(i=>stock(i)>0),i=>btn(picture(...C.furnishing(i),48)+'<em>×'+stock(i)+'</em><small>'+C.furnitureNames[i]+'</small>',()=>{d.hold=i;d.move=null;a.refresh()},'thing '+(i===d.hold?'selected':'')),'inventory')}</div></div>`
 }
 export function journal(a,u,d){

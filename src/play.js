@@ -87,8 +87,16 @@ export function clickMap(v,p){
 }
 const moved=(w,a,x,y)=>{
  const fx=a.x+x,fy=a.y+y
+ const oldX=a.x,oldY=a.y
  if(walkable(w,fx,a.y))a.x=fx
  if(walkable(w,a.x,fy))a.y=fy
+ if(a.type==='enemy'){
+   const step=Math.hypot(a.x-oldX,a.y-oldY)
+   if(step>.001){
+     a.motion=.12;a.stride=(a.stride||0)+step
+     if(Math.abs(a.x-oldX)>.09)a.dir=oldX>a.x?-1:1
+   }
+ }
 }
 function stride(w,p,dx,dy,ds){
  const len=Math.hypot(dx,dy)
@@ -243,6 +251,7 @@ function updateFoes(v,dt){
 
  const {hero:p,w,g}=v
  for(let e of w.foes){
+  e.motion=Math.max(0,(e.motion||0)-dt)
   e.timer-=dt;e.aggro=Math.max(0,(e.aggro||0)-dt);e.slow=Math.max(0,e.slow-dt);e.flash=Math.max(0,e.flash-dt)
   const boss=e.k>=8,d=dist(p,e),ranged=[2,3,6].includes(e.k)
   if(d<(boss?390:285)||e.aggro>0||e.warn){

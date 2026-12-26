@@ -1,6 +1,7 @@
 import * as M from './model.js'
 import * as C from './catalog.js'
 import {skyRef,bestFood,spirits,routeFor,journeys,caress,promise,send,pickUp,bondThreshold} from './bonds.js'
+import {invite,visits,attention} from './meadow.js'
 import {syncTeam} from './play.js'
 import {$,icon,picture,item,actions,col,row,grid,heading,note,meter,text,badge} from './ui.js'
 import {path} from './art.js'
@@ -11,9 +12,9 @@ export function pets(a,u,d){
  const {g}=a,{btn}=u,animals=Object.keys(g.animals).map(Number)
  const ready=g.away.filter(t=>t.end<=g.day)
  return row(col('幻兽图鉴',animals.length+' / 12　·　'+animals.filter(i=>g.animals[i].heart).length+' 只缔结羁绊'),
-   btn(item(19,24)+(g.chick?'剩 '+g.chick.left+' 天':'孵化 ×'+M.value(g,19)),()=>{
+   '<div class="petTools">'+btn('幻兽庭院',()=>a.open('meadow'),'primary')+btn(item(19,24)+(g.chick?'剩 '+g.chick.left+' 天':'孵化 ×'+M.value(g,19)),()=>{
     const msg=M.birth(g);if(msg){a.notify(msg);a.refresh()}
-   },'light',!!g.chick||!g.bag[19]))+
+   },'light',!!g.chick||!g.bag[19])+'</div>')+
    (ready.length?actions(...ready.map(t=>btn(M.petName(g,t.id)+'带回了礼物',()=>show(a,t.id),'primary'))):'')+
    grid(C.creatures,(name,i)=>{
     let anim=g.animals[i],travel=routeFor(g,i)
@@ -48,9 +49,10 @@ export function pet(a,u,d){
  ):''
  const actionsForPet=t?travel:p?
   actions(btn(g.pet===i?'留在家中':'带上它',toggle,'primary'),btn('喂食',()=>a.open('gift',{pet:i})),btn('取名',()=>a.open('nickname',{id:i})),
-   btn(s[0],()=>touch(1)),g.pet!==i?btn('去寻宝',()=>a.open('away',{id:i})):'')+
+   btn(s[0],()=>touch(1)),btn('去庭院',()=>a.open('meadow',{id:i})), g.pet!==i?btn('去寻宝',()=>a.open('away',{id:i})):'')+
   (p.love>=bondThreshold||p.heart?actions(btn(icon('heart',17)+(p.heart?'回顾羁绊':'聆听心愿'),()=>a.open('kindred',{id:i}),'glint')):note('亲密度达到 16，开启专属故事。每天摸摸和玩耍各可提升一次。')):
-  note(i===8||i===11?'可以通过幻兽祈愿、星辉兑换或星纹蛋获得。':'通过幻兽祈愿、孵蛋或冒险结识。')+actions(btn('前往祈愿',()=>a.open('wish',{pool:1}),'primary'))
+  note('可通过祈愿、孵蛋或庭院结识。庭院里每天可以款待一位客人，信任进度 '+visits(g,i)+' / '+attention(i)+'。')+
+  actions(btn('邀请到庭院',()=>{if(invite(g,i))a.open('meadow',{id:i})},'primary'),btn('前往祈愿',()=>a.open('wish',{pool:1})))
  return `<div class="bio beast"><div class="petScene" style="--scene:url('${path(habitats[skyRef[i]])}')">
  ${btn(picture('pets',i,360),()=>touch(0),'scratch '+([0,4,5,8,11].includes(i)?'float':'ground'),!p||!!t,p&&!t?'摸摸'+name:'幻兽立绘')}
  ${ico('prev',()=>nav(-1),'上一只','backPet')+ico('next',()=>nav(1),'下一只','nextPet')}

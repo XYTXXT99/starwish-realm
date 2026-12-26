@@ -4,9 +4,10 @@ import {tales,goals,voices,memories,badges} from './tales.js'
 import * as C from './catalog.js'
 import {bestFood} from './bonds.js'
 
+export const newGarden=()=>({guest:-1,visits:{}})
 export const newSky=()=>({rites:[-1,-1,-1,-1],lit:false,fish:0,leader:-1})
 export function create(seed,name,look,talent=0,mode=1,pet=1){
- let g={version:1,sky:newSky(),seed,name,world:title(seed),look,talent,mode,day:1,time:480,area:0,x:0,y:0,
+ let g={version:1,sky:newSky(),garden:newGarden(),seed,name,world:title(seed),look,talent,mode,day:1,time:480,area:0,x:0,y:0,
    flavor:worldFlavor(seed),npcs:citizens(seed),skills:range(7,()=>0),level:1,xp:0,hp:100,
    bag:{0:420+(talent===2?250:0),1:320,2:10,3:0,5:4,6:2,8:2,9:4,13:3,15:3,18:2},
    gear:[0,1,2,3],equip:[0,3,-1],spells:[0,2],
@@ -171,6 +172,7 @@ export function nextDay(g){
 }
 export function adopt(g,i){
  if(g.animals[i]){g.animals[i].love+=4;return false}
+ if(g.garden?.guest===i)g.garden.guest=-1
  g.animals[i]={love:0,nick:''};return true
 }
 export function birth(g){

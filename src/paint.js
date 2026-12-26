@@ -380,7 +380,7 @@ export function paint(cv,v,settings){
      break
     }
     case 'enemy':{
-     animal(c,'monsters',e.k,e.x,e.y,e.width,t,e.dir||1,settings.still?0:e.flash)
+     animal(c,'monsters',e.k,e.x,e.y,e.width,t,e.dir||1,settings.still?0:e.flash,settings.still?null:e)
      if(e===v.boss)break
      const wide=e.k>=8?114:61
      const y=e.y-e.width-16

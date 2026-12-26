@@ -1,4 +1,4 @@
-import {newSky} from './model.js'
+import {newSky,newGarden} from './model.js'
 import {equipment,crops,edible,petGrade} from './catalog.js'
 import {badges} from './tales.js'
 import {profileLimits} from './people.js'
@@ -14,6 +14,10 @@ const unique=a=>new Set(a).size===a.length
 const day=(d,g)=>integer(d,1,g.day)
 const keys=(obj,hi)=>Object.keys(obj).every(k=>String(+k)===k&&integer(+k,0,hi))
 function consistent(g){
+ if(g.garden!==undefined){
+   const z=g.garden
+   if(!dict(z)||!integer(z.guest,-1,11)||!dict(z.visits,12)||!keys(z.visits,11)||!Object.values(z.visits).every(n=>integer(n,1,5)))return false
+ }
  const f=g.flavor
  if(g.sky!==undefined){
    const s=g.sky
@@ -32,7 +36,7 @@ function consistent(g){
  if(!g.equip.every((k,j)=>k===-1?j>0:g.gear.includes(k)&&equipment[k].slot===j))return false
  if(![g.gear,g.spells,g.party,g.partners,g.stamps,g.visited,g.orders.map(o=>o.id),g.away.map(o=>o.id)].every(unique))return false
  if(!g.partners.every(n=>n>=18)||!g.party.every(n=>n<18||g.partners.includes(n))||!g.stamps.every(i=>i<badges.length))return false
- if(!keys(g.animals,11)||!Object.values(g.animals).every(q=>(q.heart==null||integer(q.heart,1,2))&&['patDay','playDay'].every(k=>q[k]==null||day(q[k],g))))return false
+ if(!keys(g.animals,11)||!Object.values(g.animals).every(q=>(q.heart==null||integer(q.heart,1,2))&&['patDay','playDay','fetchDay'].every(k=>q[k]==null||day(q[k],g))))return false
  if(!g.away.every(t=>t.end===t.start+t.where+1))return false
  if(!g.plot.every(p=>p===null||crops.includes(p.i)&&p.when<=g.day+3))return false
  if(!unique(g.room.map(p=>p.x+':'+p.y))||!g.room.every(p=>p.x<6&&p.y<4&&g.decor[p.i]>=g.room.filter(o=>o.i===p.i).length))return false
@@ -76,7 +80,7 @@ export function validate(g){
 }
 export function parse(s){
  if(!s||s.length>1000000)return null
- try{const g=JSON.parse(s);if(!validate(g))return null;g.sky??=newSky();return g}catch{return null}
+ try{const g=JSON.parse(s);if(!validate(g))return null;g.sky??=newSky();g.garden??=newGarden();return g}catch{return null}
 }
 function read(key){try{return localStorage.getItem(prefix+key)}catch{return null}}
 export const revision=i=>read(i)

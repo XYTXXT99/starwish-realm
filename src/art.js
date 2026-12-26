@@ -35,7 +35,7 @@ export function highDetail(k){
 }
 export async function loadArt(progress,creatorReady){
  const first=['faces','items','wild0','wild1','garden','tools','relics']
- const later=[...Object.keys(cells),'field','paving','earth','skies','mesa','skybridge'].filter(k=>!first.includes(k)&&!k.startsWith('walk'))
+ const later=[...Object.keys(cells),'field','paving','earth','skies','mesa','skybridge'].filter(k=>!first.includes(k)&&!k.startsWith('walk')&&!k.startsWith('roam'))
  let n=0
  const count=first.length+later.length
  async function group(list){

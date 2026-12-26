@@ -810,3 +810,51 @@ kbd{font:11px/1.1 system-ui;padding:3px 5px;min-width:18px;text-align:center;bac
 @media(max-height:500px) and (orientation:landscape){
  #duel{left:var(--left);top:calc(var(--top) + 52px);font-size:11px;min-width:195px}
 }
+
+.petTools{display:flex;gap:9px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.screen-meadow .window.wide{width:min(100%,990px,calc(145dvh - 244px))}
+.screen-meadow .content{padding:12px 15px 15px}
+.meadowLayout,.yardControls{min-width:0}
+.yard{position:relative;overflow:hidden;border-radius:12px;background:#acc6b0;box-shadow:0 0 0 1px #90845473}
+.yard canvas{display:block;width:100%;height:auto;cursor:pointer;touch-action:manipulation}
+.yardInfo{display:flex;position:absolute;top:12px;left:12px;right:12px;pointer-events:none;justify-content:space-between;align-items:center}
+.yardInfo span,.yardInfo .yardPrint{border-radius:30px;border:1px solid #ffeabd94;color:#fff9e1;font-size:13px;background:#122e43ce;backdrop-filter:blur(4px);padding:8px 16px;min-height:0}
+.yardInfo .yardPrint{pointer-events:auto;min-height:36px}
+.yardLine{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px}
+.yardSelect{display:flex;gap:10px;align-items:center;text-align:left}
+.yardSelect .col{min-width:96px}
+.yardSelect .round{width:35px;height:35px}
+.yardLine .actions{margin:0}
+.yardText{text-align:center;color:#5b645e;font-size:14px;margin-top:6px;min-height:1.7em;line-height:1.65}
+.yardControls .actions button{padding:8px 15px}
+@media(max-width:740px) or (max-height:645px){
+ .screen-meadow .window.wide{width:min(100%,740px)}
+ .yardLine{flex-direction:column;align-items:center;gap:7px;margin:8px 0}
+ .yardControls .actions{gap:6px}
+ .yardControls .actions button{font-size:14px;padding:7px 11px;min-height:36px}
+ .yardText{font-size:13px;line-height:1.55}
+ .yardSelect{gap:6px}
+ .yardSelect .picture{width:43px!important;height:43px!important}
+ .yardSelect .col{min-width:98px}
+}
+@media(max-width:600px){
+ .menagerie{margin-top:10px}
+ .screen-pets .content>.row:first-child{align-items:center}
+ .petTools{gap:5px;flex-direction:column;align-items:stretch}
+ .petTools button{min-height:33px;font-size:13px;padding:4px 9px}
+ .petTools .picture{width:20px!important;height:20px!important}
+ .screen-house .inventoryBar .actions{gap:4px}
+ .screen-house .inventoryBar .actions button{padding:5px 9px;font-size:12px}
+ .screen-house .inventoryBar .heading{flex-wrap:wrap}
+ .screen-meadow .content{padding:10px}
+ .yardInfo{left:8px;right:8px;top:8px}
+ .yardInfo span,.yardInfo .yardPrint{font-size:12px;padding:7px 13px}
+}
+@media(max-height:645px) and (orientation:landscape){
+ .screen-meadow .window.wide{width:min(100%,calc(160dvh + 180px))}
+ .meadowLayout{display:grid;grid-template-columns:minmax(0,1fr) 236px;gap:14px;align-items:center}
+ .yardControls .actions{display:grid;grid-template-columns:repeat(2,1fr);width:100%}
+ .yardLine{margin-top:0}
+ .screen-meadow .content{padding:8px 14px}
+ .yardText{font-size:12px}
+}

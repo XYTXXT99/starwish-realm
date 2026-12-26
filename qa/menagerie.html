@@ -8,27 +8,33 @@ canvas{width:min(1100px,100%);height:auto}
 </style></head>
 <body><canvas id="atlas" width="2176" height="1440"></canvas>
 <script type="module">
-import {loadArt} from './src/art.js'
+import {loadArt,fetchArt} from './src/art.js'
 import {animal} from './src/fauna.js'
-import {creatures} from './src/catalog.js'
+import {creatures,beastNames} from './src/catalog.js'
 const cv=document.querySelector('#atlas'),c=cv.getContext('2d')
+const params=new URLSearchParams(location.search),wild=params.has('wild'),pale=params.has('pale')
+if(wild)cv.height=1920
 c.scale(2,2)
-await loadArt()
+await Promise.all([loadArt(),...Array.from({length:wild?5:0},(_,i)=>fetchArt('roam'+i))])
 const sizes=[91,93,87,76,90,97,94,116,96,85,108,123]
 function paint(t){
- for(let i=0;i<12;i++){
+ for(let i=0;i<(wild?16:12);i++){
   const hostX=i%2*544,hostY=Math.floor(i/2)*120
-  c.fillStyle=(Math.floor(i/2)+i)%2?'#80a6a3':'#69958e'
+  c.fillStyle=pale?((Math.floor(i/2)+i)%2?'#efe5d8':'#fff2dc'):((Math.floor(i/2)+i)%2?'#2f4751':'#273d47')
   c.fillRect(hostX,hostY,544,120)
-  c.fillStyle='#fffce3';c.font='14px "Microsoft YaHei"'
-  c.fillText(creatures[i],hostX+11,hostY+63)
+  c.fillStyle=pale?'#203847':'#fffce3';c.font='14px "Microsoft YaHei"'
+  c.fillText((wild?beastNames:creatures)[i],hostX+11,hostY+63)
   for(let j=0;j<4;j++){
    const n=t+j*.25
-   animal(c,'pets',i,hostX+122+j*119,hostY+106,68,t+(j+.01)/6/([5,11].includes(i)?1.19:1.98),1,0,{step:(n+.01)*sizes[i]/15,strideTime:1})
+   if(wild){
+      const stride=[.65,.73,.96,.85,.78,1.23,.67,1.35,.7,.88,.84,.94,1.09,.88,.83,1.21][i]
+      const at=(t+(j+.01)/6-i*.13)/([9,11,13,14].includes(i)?1.02:1.81)+6/([9,11,13,14].includes(i)?1.02:1.81)
+      animal(c,'monsters',i,hostX+122+j*119,hostY+106,68,at,1,0,{k:i,motion:.12,stride:(n+.012)*68*stride})
+   }else animal(c,'pets',i,hostX+122+j*119,hostY+106,68,t+(j+.01)/6/([5,11].includes(i)?1.19:1.98),1,0,{step:(n+.01)*sizes[i]/15,strideTime:1})
   }
  }
 }
-const live=!location.search
+const live=!params.has('freeze')&&!params.has('s')
 function run(){paint(performance.now()/420);requestAnimationFrame(run)}
 if(live)run()
 else paint(0)
