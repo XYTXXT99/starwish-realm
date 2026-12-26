@@ -1,0 +1,16 @@
+{
+  "name":"starwish-realm",
+  "version":"1.0.0",
+  "type":"module",
+  "private":true,
+  "devDependencies":{"esbuild":"0.28.2","playwright":"1.66.1"},
+  "engines":{"node":">=20"},
+  "scripts":{
+    "start":"node tools/serve.cjs",
+    "test":"node --test qa/*.test.js",
+    "build":"node tools/build.cjs",
+    "offline":"node tools/offline.cjs",
+    "test:journey":"node qa/journey.cjs",
+    "test:browser":"node qa/play.cjs"
+  }
+}

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#183844">
+<meta name="description" content="星愿大陆 · 随机世界里的奇幻冒险与悠闲生活。免费单人游戏，浏览器直接游玩。">
+<title>星愿大陆 · Starwish Realm</title>
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="preload" href="./assets/dawn.webp" as="image">
+<link rel="preload" href="./assets/logo.webp" as="image">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<main id="app">
+ <canvas id="game" aria-label="星愿大陆游戏地图"></canvas>
+ <div id="hud" hidden></div>
+ <div id="title"><div id="beam"></div><div id="stars"></div>
+   <div class="titleCore">
+    <img class="titleLogo" alt="星愿大陆" src="assets/logo.webp" draggable="false">
+    <div class="english"><i></i>STARWISH REALM<i></i></div>
+    <div id="landing"><div class="wait">星图展开中…</div></div>
+   </div>
+   <div class="build">STARWISH REALM <span>·</span> 1.0</div>
+ </div>
+ <section id="overlay" hidden></section>
+ <div id="toast" aria-live="polite"></div>
+ <input id="import" hidden type="file" accept=".json,application/json">
+</main>
+<noscript>需要启用 JavaScript 才能进入星愿大陆。</noscript>
+<script src="game.js" defer></script>
+</body></html>
