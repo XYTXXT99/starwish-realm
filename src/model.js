@@ -62,7 +62,7 @@ export const petLevel=(g,i)=>1+Math.floor(Math.sqrt((g.animals[i]?.love||0)/4))
 export const petBonus=g=>g.pet<0?0:Math.ceil(C.petValues[g.pet]*(.88+petLevel(g,g.pet)*.12))
 export const petName=(g,i)=>g.animals[i]?.nick||C.creatures[i]
 export const maxHP=g=>100+g.level*8+(g.talent===0?25:0)+(C.equipment[g.equip[1]]?.amt||0)+(g.pet===7?petBonus(g):0)+(g.choices[2]===2?35:0)
-export const power=g=>Math.floor((11+g.level*2+skill(g,0)+g.equip.reduce((n,i)=>n+(i<0||C.equipment[i].slot===1?0:C.equipment[i].amt),0)+(g.choices[0]===2?4:0)+([0,8,10,11].includes(g.pet)?petBonus(g):0))*(g.talent===0?1.18:1))
+export const power=g=>Math.floor((11+g.level*2+skill(g,0)+g.equip.reduce((n,i)=>n+(i<0||C.equipment[i].slot===1?0:C.equipment[i].amt),0)+(g.choices[0]===2?4:0)+([0,8,10,11].includes(g.pet)?petBonus(g):0))*(g.talent===0?1.18:1)*(1+.08*g.party.filter(i=>g.npcs[i].pages?.[2]?.choice===0).length))
 export const value=(g,i)=>Number.isInteger(+i)?(g.bag[i]||0):(g.stats[i]||0)
 export const what=i=>C.itemNames[i]||goals[i]
 export function can(g,req){return Object.entries(req).every(([k,n])=>value(g,k)>=n)}
@@ -228,7 +228,7 @@ export function gift(g,npc,k){
  const bonus=like(g,npc,(fav?11:5)*(days?2:1))
  return (fav?'你还记得我最喜欢什么！':'谢谢你特地带给我。')+'  好感 +'+bonus
 }
-function like(g,npc,amount){
+export function like(g,npc,amount){
  let a=npc.affinity
  npc.affinity=clamp(a+amount+Math.floor(skill(g,6)*.25),0,100)
  g.stats.friend=Math.max(g.stats.friend||0,npc.affinity)
@@ -255,15 +255,6 @@ export function talk(g,n){
  let a=like(g,n,4+(g.choices[1]===1?2:0))
  return msg+(a?'  · 好感 +'+a:'')
 }
-export function together(g,n){
- if(n.affinity<15||n.outing===g.day)return
- n.outing=g.day;tick(g,'date')
- const r=stepRng(g,'together')
- const places=['河畔的星光市集','白桦树下的旧秋千','山坡上的风车','玻璃花房的长椅','遗迹里一扇会唱歌的门','海边的灯塔']
- const items=[17,8,13,25,7,11],k=r.n(6)
- const msg='你和'+n.name+'去了'+places[k]+'。'+memories[(n.secret+g.day)%memories.length]+'  · 好感 +'+like(g,n,7)+'，带回 '+getRewards(g,{[items[k]]:1,1:55})
- record(g,msg);return msg
-}
 export function request(g,id){
  let n=g.npcs[id],o=g.orders.find(x=>x.id===id)
  if(o)return o
@@ -285,7 +276,7 @@ export function complete(g,id){
 export function storyDecision(g,j){
  const id=g.flavor.event[g.story],e=tales[id],choice=e?.choices[j]
  if(!choice||!pay(g,choice[2]))return
- g.choices[id]=j;g.story++
+ g.choices[id]=j;g.story++;g.tracking=null
  train(g,4,5)
  let reward={0:160,1:260,2:1}
  if(id===1&&j===2)reward[2]+=5

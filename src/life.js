@@ -96,12 +96,12 @@ export function craft(a,u,d){
  const {btn,tabs}=u,g=a.g,i=d.tab||0
  let items=i?C.equipment.map((e,k)=>k):Object.keys(C.dishes).map(Number)
  const cost=k=>i?C.equipment[k].cost:C.dishes[k]
- items.sort((a,b)=>Number(M.can(g,cost(b)))-Number(M.can(g,cost(a))))
+ items.sort((a,b)=>(a===d.focus?-2:b===d.focus?2:0)+Number(M.can(g,cost(b)))-Number(M.can(g,cost(a))))
  return tabs(['烹饪与药剂','装备锻造'],i,j=>{d.tab=j;a.refresh()})+
  note(i?'在野外采集木料、铁矿和星晶，也可以在集市购买。':'食材来自农田、渔场和集市。制作后可以食用、送礼或摆摊。')+
  grid(items,k=>{
   const has=i&&g.gear.includes(k),e=C.equipment[k]
-  return row((i?picture('tools',e.icon,54):item(k,54))+col(i?e.name:C.itemNames[k],(i?e.desc+'　':'')+req(g,cost(k))),btn(has?'已拥有':i?'锻造':'制作',()=>exchange(a,()=>i?M.forge(g,k):M.make(g,k)),'primary',has||!M.can(g,cost(k))),'slot')
+  return row((i?picture('tools',e.icon,54):item(k,54))+col(i?e.name:C.itemNames[k],(i?e.desc+'　':'')+req(g,cost(k))),has||M.can(g,cost(k))?btn(has?'已拥有':i?'锻造':'制作',()=>exchange(a,()=>i?M.forge(g,k):M.make(g,k)),'primary',has):btn('找材料',()=>a.open('guide',{target:i?e.name:M.what(k),needs:cost(k)}),'light'),'slot')
  },'single')
 }
 export function farm(a,u,d){
@@ -112,7 +112,7 @@ export function farm(a,u,d){
  actions(btn('一键收获',()=>{for(let k=0;k<6;k++)M.reap(g,k);d.index=undefined;a.notify('收获已放入行囊');a.audio('good');a.refresh()},'',!g.plot.some(ripe)),btn('休息至明早',()=>a.open('rest'),'light'))+
  (cur?row(item(cur.i,64)+col(M.what(cur.i),'第 '+cur.when+' 日成熟'),btn('收获',()=>{d.index=undefined;exchange(a,()=>M.reap(g,active))},'primary',!ripe(cur))):
  active<0?note('农田已种满。等明天再来看吧。'):heading('为 '+(active+1)+' 号田选择种子')+
- grid(C.crops,i=>btn(item(i,45)+col(M.what(i),C.growing(i)+' 天 · '+C.seedPrice(i)+' 金币'),()=>{d.index=undefined;exchange(a,()=>M.plant(g,active,i))},'choice',g.bag[0]<C.seedPrice(i)),'market'))
+ grid(C.crops.slice().sort((i,j)=>+(j===d.focus)-+(i===d.focus)),i=>btn(item(i,45)+col(M.what(i),C.growing(i)+' 天 · '+C.seedPrice(i)+' 金币'),()=>{d.index=undefined;exchange(a,()=>M.plant(g,active,i))},'choice',g.bag[0]<C.seedPrice(i)),'market'))
 }
 export function house(a,u,d){
  const {btn,tabs}=u,g=a.g
@@ -146,7 +146,7 @@ export function journal(a,u,d){
  const main=()=>{
   if(!e)return text('六盏星灯已经亮起','这本旅行手记还有许多空白页。回家、出海、重访朋友，明天的故事由你继续写。')+actions(btn('回顾旅程',()=>a.open('ending'),'primary'))+history()
   return `<div class="story"><small>星图　${g.story+1} / 6　·　可自由选择</small><h2>${e.title}</h2><p>${e.text}</p></div>`+
-   grid(e.choices,([n,t,c],k)=>row(col(n,t+'<br>'+req(g,c)),btn('选择',()=>a.open('decide',{id:current,k}),'primary',!M.can(g,c)),'slot'),'single')+
+   grid(e.choices,([n,t,c],k)=>row(col(n,t+'<br>'+req(g,c)),M.can(g,c)?btn('选择',()=>a.open('decide',{id:current,k}),'primary'):btn(g.tracking===k?'已跟踪':'怎么做',()=>a.open('guide',{pick:k}),g.tracking===k?'selected':'light'),'slot'),'single')+
    note('三选一。物品交付会扣除，累计进度会保留。每一章都可以用生活技能完成。')
  }
  const history=()=>grid(g.log,l=>row('<small>第 '+l.day+' 日</small><span>'+l.text+'</span>','','slot'),'single')

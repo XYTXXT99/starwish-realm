@@ -2,11 +2,15 @@ import {loadArt,path as backdrop} from './art.js'
 import {create,forage,maxHP,nextDay,pay,weather,season,needXP,record} from './model.js'
 import {appearance} from './people.js'
 import {seed,code,clamp,range,random} from './random.js'
-import {loadConfig,saveConfig,save,slots,parse} from './storage.js'
+import {loadConfig,saveConfig,save,slots,parse,revision,recovered} from './storage.js'
 import {icon,scope,$,$$,safe,timeText,animatePortraits} from './ui.js'
 import {tales} from './tales.js'
 import {chime,soundInit,harp} from './sound.js'
 import {paint,layoutCamera,drawMap} from './paint.js'
+import {tracked,progress,guide} from './guide.js'
+import * as O from './outings.js'
+import {postcard} from './postcard.js'
+import {unread} from './letters.js'
 import * as S from './screens.js'
 import * as L from './life.js'
 import * as R from './social.js'
@@ -16,12 +20,12 @@ import * as C from './catalog.js'
 import * as V from './sanctuary.js'
 import * as I from './interiors.js'
 
-const screens={...S,...L,...R,...E,...V,...I,slots:S.archive}
+const screens={...S,...L,...R,...E,...V,...I,...O,guide,postcard,slots:S.archive}
 const titles={
- share:'分享世界',kitchen:'今日订单',garden:'玻璃花房',inside:'风铃镇',starmill:'星阵',away:'外出寻宝',kindred:'幻兽心愿',menu:'旅行菜单',creation:'新的旅程',settings:'游戏设置',slots:'旅行存档',bag:'行囊',help:'旅行指南',journal:'星愿手记',map:'世界地图',house:'星落小屋',character:'旅人档案',craft:'工坊',shop:'风铃集市',farm:'晨露农田',rest:'休息',clock:'节日钟楼',wish:'星辉祈愿',summon:'',results:'祈愿结果',records:'祈愿记录',pool:'心愿与兑换',odds:'祈愿规则',pets:'幻兽',pet:'幻兽图鉴',nickname:'为幻兽取名',gift:'心意',talk:'相遇',profile:'居民档案',people:'结伴同行',job:'委托',message:'旅途',trade:'交易',fBuy:'购买家具',decide:'星图抉择',fish:'垂钓',mystery:'未寄出的信',wild:'林间相遇',gateway:'旅行',ending:'归处',awards:'星辉成就',harp:'竖琴',promise:'星光誓言',dress:'换装'
+ guide:'行动指南',postcard:'旅行纪念画',invitations:'选择去处',album:'信件与回忆',outing:'一起出游',keepsake:'共同回忆',share:'分享世界',kitchen:'今日订单',garden:'玻璃花房',inside:'风铃镇',starmill:'星阵',away:'外出寻宝',kindred:'幻兽心愿',menu:'旅行菜单',creation:'新的旅程',settings:'游戏设置',slots:'旅行存档',bag:'行囊',help:'旅行指南',journal:'星愿手记',map:'世界地图',house:'星落小屋',character:'旅人档案',craft:'工坊',shop:'风铃集市',farm:'晨露农田',rest:'休息',clock:'节日钟楼',wish:'星辉祈愿',summon:'',results:'祈愿结果',records:'祈愿记录',pool:'心愿与兑换',odds:'祈愿规则',pets:'幻兽',pet:'幻兽图鉴',nickname:'为幻兽取名',gift:'心意',talk:'相遇',profile:'居民档案',people:'结伴同行',job:'委托',message:'旅途',trade:'交易',fBuy:'购买家具',decide:'星图抉择',fish:'垂钓',mystery:'未寄出的信',wild:'林间相遇',gateway:'旅行',ending:'归处',awards:'星辉成就',harp:'竖琴',promise:'星光誓言',dress:'换装'
 }
-const wide='inside map wish house creation people pets pool profile pet talk results menu'.split(' ')
-const compact='share garden starmill kindred settings rest slots message decide odds job gateway mystery trade fBuy wild nickname fish harp promise clock'.split(' ')
+const wide='postcard outing inside map wish house creation people pets pool profile pet talk results menu'.split(' ')
+const compact='guide keepsake share garden starmill kindred settings rest slots message decide odds job gateway mystery trade fBuy wild nickname fish harp promise clock'.split(' ')
 const keys={b:'bag',p:'character',l:'journal',m:'map',c:'people',t:'pets',r:'wish',h:'house',k:'craft'}
 const canvas=$('#game'),overlay=$('#overlay'),hud=$('#hud')
 function isField(e){return e.target.matches('input,select,textarea')}
@@ -50,7 +54,7 @@ export class Game{
   toast.append(el);setTimeout(()=>el.remove(),2900)
  }
  updateSettings(){
-   saveConfig(this.config);soundInit(this.config)
+   saveConfig(this.config);soundInit(this.config,this.g?.area)
    document.body.classList.toggle('still',this.config.still)
    document.body.classList.toggle('lefty',this.config.lefty)
    if(this.v)paint(canvas,this.v,this.config)
@@ -97,16 +101,24 @@ export class Game{
   ui.install($('#landing'),S.landing(this,ui),this)
   $('#title').hidden=false
  }
+ leaveSafely(action){
+  if(!this.g||this.store())return action()
+  this.open('message',{title:'当前旅程还没有保存',message:this.saveIssue+' 继续会丢失当前页面尚未保存的进度。',button:'放弃未保存的进度',cancel:true,done:action})
+ }
  home(){
-  if(this.g)this.store()
-  this.v=null;this.g=null;this.close()
+  this.leaveSafely(()=>this.returnTitle())
+ }
+ returnTitle(){
+  this.v=null;this.g=null;this.saveIssue='';soundInit(this.config);this.close()
   hud.hidden=true;hud.innerHTML='';this.title()
  }
- newStart(at){
+ newStart(at,checked=false){
+   if(this.g&&!checked)return this.leaveSafely(()=>this.newStart(at,true))
    this.waitForAssets(()=>{
     let idx=at??[0,1,2].find(i=>!slots(i))
     if(idx===undefined){this.open('slots',{newGame:true});return}
-    const createPage=()=>{this.close();this.open('creation',{slot:idx,step:0,name:'星野',look:appearance(seed()),talent:0,mode:1,pet:1,seed:code(new URLSearchParams(location.search).get('world')||'')||seed()})}
+    const existed=revision(idx)
+    const createPage=()=>{this.close();this.open('creation',{slot:idx,prior:existed,step:0,name:'星野',look:appearance(seed()),talent:0,mode:1,pet:1,seed:code(new URLSearchParams(location.search).get('world')||'')||seed()})}
     if(slots(idx))this.open('message',{title:'使用已占用的存档位置',message:'只有完成创建并启程时，才会覆盖位置 0'+(idx+1)+' 中的旅程。建议先导出旧进度。',button:'选择这个位置',cancel:true,done:createPage})
     else createPage()
    },true)
@@ -115,44 +127,53 @@ export class Game{
    if(!d.name){this.notify('请先给旅人起个名字');d.step=0;this.refresh();return}
    if(!this.ready){this.close();this.waitForAssets(()=>this.start(d));return}
    const g=create(code(d.seed)||seed(),safe(d.name),{...d.look},d.talent,d.mode,d.pet)
-   this.enter(g,d.slot)
+   this.enter(g,d.slot,d.prior)
    this.notify('欢迎来到'+g.world+' · 点击地面行走，点击人物交谈')
  }
- enter(g,i){
-   this.slot=i;this.g=g
+ enter(g,i,prior=revision(i)){
+   this.slot=i;this.g=g;this.expected=prior;this.errorSave=false;this.saveIssue='';soundInit(this.config,g.area)
    if(g.hp<=0)g.hp=maxHP(g)
    this.v=P.scene(g,this.context(),g.area,g.x&&g.y?{x:g.x,y:g.y}:null)
    $('#title').hidden=true;hud.hidden=false
-   this.close();this.store();paint(canvas,this.v,this.config)
+   this.close();paint(canvas,this.v,this.config)
  }
  load(id){
-   this.waitForAssets(()=>{
-    let s=slots(id)
+   this.leaveSafely(()=>this.waitForAssets(()=>{
+    const s=slots(id)
     if(!s){this.notify('无法读取该存档');return}
-    if(this.g){this.store();s=slots(id)||s}
-    this.enter(s,id);this.notify('欢迎回来，'+s.name)
-   })
+    const restored=recovered(id)
+    this.enter(s,id)
+    this.notify(restored?'已恢复上一次完整保存的进度':'欢迎回来，'+s.name)
+   }))
  }
  confirmWrite(id){
-  const prev=slots(id),write=()=>{
-    this.slot=id
-    if(this.store(true)){this.back();this.refresh()}
+  const prev=slots(id),seen=revision(id)
+  const write=()=>{
+    if(this.store(true,id,seen)){
+       if(this.panel?.key==='message')this.back()
+       this.refresh()
+    }
   }
-  if(prev&&this.slot!==id)this.open('message',{title:'确认覆盖存档',message:'将使用当前进度替换 '+prev.name+' 的旅程。',cancel:true,done:write})
-  else write()
+  if(prev&&(this.slot!==id||this.expected!==seen)){
+   this.open('message',{title:'确认覆盖存档',message:'位置 0'+(id+1)+' 中已有 '+prev.name+' 第 '+prev.day+' 日的旅程。确定替换这份进度吗？',cancel:true,done:write})
+  }else write()
  }
- store(alert=false){
-   if(!this.g)return
-   let ok=save(this.g,this.slot)
+ store(alert=false,id=this.slot,seen=this.expected){
+   if(!this.g)return false
+   const status=save(this.g,id,seen)
    this.lastSave=performance.now()
-   if(!ok){if(alert||!this.errorSave)this.notify('本地存储不可用，请及时从菜单导出存档');this.errorSave=true}
-   else{
-    this.errorSave=false
-    if(alert)this.notify('已保存至位置 0'+(this.slot+1))
-    let f=$('#saving')
-    if(f){f.textContent='已保存';f.classList.remove('show');requestAnimationFrame(()=>f.classList.add('show'))}
+   if(status!==true){
+     const conflict=status==='changed'
+     const message=conflict?'这个位置已在其他页面更新。请另存到空位或导出当前进度。':'无法写入本机存档，请从存档菜单导出当前进度。'
+     if(alert||!this.errorSave)this.notify(message)
+     if(id===this.slot){this.errorSave=true;this.saveIssue=message}
+     return false
    }
-   return ok
+   this.slot=id;this.expected=revision(id);this.errorSave=false;this.saveIssue=''
+   if(alert)this.notify('已保存至位置 0'+(this.slot+1))
+   let f=$('#saving')
+   if(f){f.textContent='已保存';f.classList.remove('show');requestAnimationFrame(()=>f.classList.add('show'))}
+   return true
  }
  clearFrame(){
    this.onFrame=null;this.space=null
@@ -218,8 +239,9 @@ export class Game{
     $('.profile').title=g.hp+' / '+maxHP(g)+' · 角色信息'
     $('#sky').innerHTML=icon(weather(g)===1?'rain':g.time>=1080?'moon':'sun',23)
     $('#when').textContent=C.seasons[season(g)]+' · 第'+g.day+'日　'+timeText(g.time)
-    $('#outlineTitle').textContent=g.story<6?'星图　'+(g.story+1)+' / 6':g.orders.length+' 份委托'
-    $('#outline').textContent=tales[g.flavor.event[g.story]]?.title||'自由旅程'
+    const goal=tracked(g)
+    $('#outlineTitle').textContent=goal?'跟踪 · '+progress(g,goal.need):g.story<6?'星图　'+(g.story+1)+' / 6':g.orders.length+' 份委托'
+    $('#outline').textContent=goal?.title||tales[g.flavor.event[g.story]]?.title||'自由旅程'
     $('#potion').textContent=g.bag[18]||0
     $('#fight').classList.toggle('hide',g.area===0)
     $('#context').hidden=!v.near
@@ -240,6 +262,7 @@ export class Game{
   const {g}=this
   let fresh=!g.visited.includes(i)
   this.v=P.scene(g,this.context(),i)
+  soundInit(this.config,i)
   this.close();this.audio('open')
   this.notify(C.areas[i][0]+(i===3?' · 第 '+(g.dungeon+1)+' 层':'')+(fresh?'　初访 +100 星钻':''))
   paint(canvas,this.v,this.config)
@@ -247,6 +270,7 @@ export class Game{
  dawn(){
    nextDay(this.g);const g=this.g
    if(g.spouse!=null){g.dayMail.push(g.npcs[g.spouse].name+'留下了热面包');g.bag[15]=(g.bag[15]||0)+1}
+   if(unread(g))g.dayMail.push('同行信箱 · '+unread(g)+' 封信待收')
    let mail=g.dayMail.splice(0).join('　·　')
    this.travel(0)
    this.open('message',{title:'第 '+g.day+' 日 · '+C.weatherNames[weather(g)],message:mail||'新的一天开始了。小镇的摊位重新开张，野外也长出了新材料。',button:'出门'})
@@ -294,15 +318,27 @@ export class Game{
    requestAnimationFrame(t=>this.loop(t))
  }
  controls(){
-  const useAudio=()=>soundInit(this.config)
+  const useAudio=()=>soundInit(this.config,this.g?.area)
   window.addEventListener('pointerdown',useAudio,{once:true})
   window.addEventListener('keydown',useAudio,{once:true})
   const reset=()=>{this.keys.clear();this.held=false;this.drag=null;this.vector={x:0,y:0}}
   window.addEventListener('blur',reset)
+  window.addEventListener('storage',e=>{
+   if(this.g&&(e.key===null||e.key==='starwish-realm.1.'+this.slot)&&this.expected!==revision(this.slot)){
+     const fresh=!this.errorSave
+     this.store()
+     if(fresh&&this.errorSave)this.open('message',{title:'暂停自动保存',message:this.saveIssue+' 另一页的进度会保留。',button:'管理存档',cancel:true,done:()=>this.jump('slots')})
+   }
+  })
+  window.addEventListener('beforeunload',e=>{
+   if(this.g&&!this.store()){
+    e.preventDefault();e.returnValue=''
+   }
+  })
   window.addEventListener('pagehide',()=>this.store())
   document.addEventListener('visibilitychange',()=>{
    if(document.hidden){this.store();reset()}
-   if(this.g)soundInit(this.config)
+   soundInit(this.config,this.g?.area)
   })
   window.addEventListener('resize',()=>{if(this.v)paint(canvas,this.v,this.config)})
   window.addEventListener('keydown',e=>{
@@ -360,11 +396,15 @@ export class Game{
   })
   $('#import').onchange=async e=>{
    let f=e.target.files[0];if(!f)return
-   let g=f.size<=1400000&&parse(await f.text())
+   let g
+   try{g=f.size<=1000000&&parse(await f.text())}catch{g=null}
    e.target.value=''
    if(!g)return this.notify('存档不完整或版本不兼容，原进度没有改动')
    let idx=[0,1,2].find(i=>!slots(i))??this.slot
-   this.open('message',{title:'导入到位置 0'+(idx+1),message:'读取 '+g.name+' · '+g.world+' 的第 '+g.day+' 日。'+(slots(idx)?'此操作将覆盖原存档。':''),cancel:true,done:()=>this.waitForAssets(()=>this.enter(g,idx))})
+   this.leaveSafely(()=>{
+   const prior=revision(idx)
+   this.open('message',{title:'导入到位置 0'+(idx+1),message:'读取 '+g.name+' · '+g.world+' 的第 '+g.day+' 日。'+(slots(idx)?'此操作将覆盖原存档。':''),cancel:true,done:()=>this.waitForAssets(()=>this.enter(g,idx,prior))})
+   })
   }
  }
 }

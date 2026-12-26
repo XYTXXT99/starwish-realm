@@ -124,7 +124,7 @@ function hurt(v,amt,from){
  if(p.iframes>0||g.hp<=0)return
  p.iframes=.48;p.hurt=.38
  let shield=g.party.filter(i=>g.npcs[i].role===3).length
- amt=Math.ceil(amt*[.34,1,1.6][g.mode]*(1-shield*.18)*(v.ward>0?.45:1))
+ amt=Math.ceil(amt*[.34,1,1.6][g.mode]*(1-shield*.18)*(1-.08*g.party.filter(i=>g.npcs[i].pages?.[2]?.choice===1).length)*(v.ward>0?.45:1))
  g.hp=Math.max(0,g.hp-amt)
  v.trauma=.2
  display(v,p,'−'+amt,'#ffb4a3',117,true);v.ctx.sound('hurt')

@@ -1,13 +1,74 @@
 import {url} from './art.js'
-let bg,ctx
-export function soundInit(config){
+let ctx,target,fade,active,volume=0
+const music=new Map()
+export const score=area=>area===3?'vault':area?'wander':'first-light'
+function channel(name){
+ if(music.has(name))return music.get(name)
+ const el=new Audio(url('assets/'+name+'.mp3'))
+ el.loop=true
+ const part={el,level:0}
+ // A GainNode also works on mobile browsers with a read-only media volume.
  try{
-  if(!bg){bg=new Audio(url('assets/first-light.mp3'));bg.loop=true}
+   if(ctx&&(location.protocol!=='file:'||globalThis.STAR_EMBED)){
+    const gain=ctx.createGain()
+    gain.gain.value=0
+    ctx.createMediaElementSource(el).connect(gain);gain.connect(ctx.destination)
+    part.gain=gain
+   }
+ }catch{}
+ if(!part.gain)el.volume=0
+ music.set(name,part)
+ return part
+}
+function mix(part,level){
+ part.level=level
+ if(part.gain)part.gain.gain.setTargetAtTime(volume*level,ctx.currentTime,.022)
+ else part.el.volume=volume*level
+}
+function quiet(){
+ clearInterval(fade);fade=0
+ for(const part of music.values()){
+  part.el.pause()
+  mix(part,0)
+ }
+ active=null
+}
+function blend(part){
+ const when=performance.now(),start=Array.from(music.values(),p=>[p,p.level])
+ clearInterval(fade);active=part
+ const tick=()=>{
+   const t=Math.min(1,(performance.now()-when)/1250)
+   for(let [p,level] of start){
+    const goal=p===part?1:0
+    mix(p,Math.sqrt(level**2*(1-t)+goal*t))
+    if(t===1&&p!==part)p.el.pause()
+   }
+   if(t===1){clearInterval(fade);fade=0}
+ }
+ tick()
+ fade=setInterval(tick,35)
+}
+export function soundInit(config,area=0){
+ try{
   if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)()
-  if(ctx.state==='suspended')ctx.resume().catch(()=>{})
-  bg.volume=config.music*.68
-  if(config.music&&bg.paused&&!document.hidden)bg.play().catch(()=>{})
-  if(!config.music||document.hidden)bg.pause()
+  if(!document.hidden&&ctx.state==='suspended')ctx.resume().catch(()=>{})
+ }catch{}
+ try{
+  volume=config.music*.68
+  target=score(area)
+  if(!config.music||document.hidden){quiet();return}
+  const wanted=channel(target)
+  if(active===wanted&&!wanted.el.paused){
+    for(let part of music.values())mix(part,part.level)
+    return
+  }
+  wanted.el.play().then(()=>{
+    if(!volume||document.hidden||music.get(target)!==wanted){
+      if(wanted!==active)wanted.el.pause()
+      return
+    }
+    if(active!==wanted)blend(wanted)
+  }).catch(()=>{})
  }catch{}
 }
 export function chime(k,gain=.4){

@@ -1,3 +1,5 @@
+import {equipment,crops,edible,petGrade} from './catalog.js'
+import {badges} from './tales.js'
 import {profileLimits} from './people.js'
 const prefix='starwish-realm.1.'
 const between=(n,a,b)=>Number.isFinite(n)&&n>=a&&n<=b
@@ -5,8 +7,37 @@ const integer=(n,a,b)=>Number.isInteger(n)&&between(n,a,b)
 const str=(s,len=128)=>typeof s==='string'&&s.length<=len&&!/[<>&"'`]/.test(s)
 const arr=(a,n,test)=>Array.isArray(a)&&a.length<=n&&a.every(test)
 const dict=(o,n=2000)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length<=n
-const look=o=>dict(o)&&Object.entries(profileLimits).every(([key,n])=>integer(o[key],0,n-1))&&integer(o.male,0,1)
+const look=o=>dict(o)&&Object.entries(profileLimits).every(([key,n])=>integer(o[key],0,n-1))&&integer(o.male,0,1)&&o.face%2===o.male
 const idx=(a,hi,n=hi+1)=>arr(a,n,v=>integer(v,0,hi))
+const unique=a=>new Set(a).size===a.length
+const day=(d,g)=>integer(d,1,g.day)
+const keys=(obj,hi)=>Object.keys(obj).every(k=>String(+k)===k&&integer(+k,0,hi))
+function consistent(g){
+ const f=g.flavor
+ if(!g.name.trim()||!g.world.trim()||typeof g.seed!=='string'||!integer(g.edited,0,1e15))return false
+ if(!integer(f.season,0,3)||!integer(f.weather,0,4)||!integer(f.rule,0,4)||!unique(f.event)||f.event[5]!==5)return false
+ if(g.tracking!=null&&!integer(g.tracking,0,2))return false
+ if(g.story!==Object.keys(g.choices).length||!f.event.slice(0,g.story).every(k=>integer(g.choices[k],0,2))||g.ending!==(g.story===6))return false
+ if(!keys(g.bag,39)||!keys(g.decor,39)||![0,1,2,3].every(k=>Number.isInteger(g.bag[k])))return false
+ if(!g.npcs.every(n=>integer(n.bday,1,28)&&integer(n.secret,0,11)&&integer(n.quest,0,1e7)&&n.grade===(n.id<25?0:n.id<30?1:n.id<33?2:3)&&['last','outing','gave','completed'].every(k=>n[k]===undefined||day(n[k],g))&&(n.spoke==null||integer(n.spoke,0,1e9))))return false
+ const memory=(e,j)=>dict(e)&&integer(e.choice,0,1)&&integer(e.pet,-1,11)&&day(e.day,g)&&look(e.look)&&typeof e.opened==='boolean'&&e.chapter===j&&(j<0?integer(e.k,0,7):e.k===-1)
+ if(!g.npcs.every(n=>(n.pages===undefined||arr(n.pages,3,memory))&&(n.walks===undefined||arr(n.walks,5,e=>memory(e,-1)))))return false
+ if(!g.equip.every((k,j)=>k===-1?j>0:g.gear.includes(k)&&equipment[k].slot===j))return false
+ if(![g.gear,g.spells,g.party,g.partners,g.stamps,g.visited,g.orders.map(o=>o.id),g.away.map(o=>o.id)].every(unique))return false
+ if(!g.partners.every(n=>n>=18)||!g.party.every(n=>n<18||g.partners.includes(n))||!g.stamps.every(i=>i<badges.length))return false
+ if(!keys(g.animals,11)||!Object.values(g.animals).every(q=>(q.heart==null||integer(q.heart,1,2))&&['patDay','playDay'].every(k=>q[k]==null||day(q[k],g))))return false
+ if(!g.away.every(t=>t.end===t.start+t.where+1))return false
+ if(!g.plot.every(p=>p===null||crops.includes(p.i)&&p.when<=g.day+3))return false
+ if(!unique(g.room.map(p=>p.x+':'+p.y))||!g.room.every(p=>p.x<6&&p.y<4&&g.decor[p.i]>=g.room.filter(o=>o.i===p.i).length))return false
+ if(!g.orders.every(o=>o.accepted===true&&integer(o.reason,0,5)&&keys(o.prize,39)&&Object.values(o.prize).every(n=>integer(n,1,1e6))))return false
+ if(g.store!=null&&(!edible.includes(g.store.i)||!integer(g.store.n,1,1e9)||!integer(g.store.income,1,1e11)))return false
+ if(!Object.values(g.pickups).every(d=>day(d,g))||!Object.values(g.enemies).every(v=>v===true))return false
+ if(!g.wishes.every(w=>day(w.day,g)&&typeof w.fresh==='boolean'&&integer(w.rebate,0,30)&&(w.pool||w.id>=18)&&w.grade===(w.pool?petGrade[w.id]:g.npcs[w.id].grade)))return false
+ if(!g.pity.every(p=>p.every((n,i)=>n<[10,50,100][i])))return false
+ if(g.wishTarget.length!==2||g.wishTarget[0]!==-1&&g.wishTarget[0]<18||g.wishTarget[1]>11)return false
+ if(!g.log.every(e=>day(e.day,g))||!Object.values(g.flags).every(v=>typeof v==='boolean'||integer(v,0,g.day)))return false
+ return true
+}
 function flat(d,depth=0){
  if(depth>12)return false
  if(d===null||typeof d==='boolean')return true
@@ -33,7 +64,7 @@ export function validate(g){
  if(!arr(g.log,75,l=>str(l.text,800))||!arr(g.dayMail,100,l=>str(l,500))||!arr(g.notices,100,l=>str(l,500))||!arr(g.wishes,150,k=>integer(k.pool,0,1)&&integer(k.id,0,k.pool?11:33)))return false
  if(!arr(g.pity,2,p=>idx(p,100,3)&&p.length===3)||g.pity.length!==2||!arr(g.wishTarget,2,n=>integer(n,-1,33)))return false
  if(!integer(g.dungeon,0,1e6)||!integer(g.floor,0,4)||!integer(g.furthest,0,1e6)||!between(g.xp,0,1e9))return false
- return true
+ return consistent(g)
  }catch{return false}
 }
 export function parse(s){
@@ -41,15 +72,26 @@ export function parse(s){
  try{const g=JSON.parse(s);return validate(g)?g:null}catch{return null}
 }
 function read(key){try{return localStorage.getItem(prefix+key)}catch{return null}}
+export const revision=i=>read(i)
+export const recovered=i=>!parse(read(i))&&!!parse(read(i+'.backup'))
 export function slots(i){return parse(read(i))||parse(read(i+'.backup'))}
-export function save(g,i){
+// Each tab remembers the exact version that it read. Refuse a stale write
+// before touching either copy, including when the browser sends pagehide.
+export function save(g,i,expected){
  try{
-  g.edited=Date.now()
-  let text=JSON.stringify(g)
-  if(!parse(text))return false
+  if(!integer(i,0,2))return false
   const old=read(i)
-  if(old&&parse(old))localStorage.setItem(prefix+i+'.backup',old)
+  if(expected!==undefined&&old!==expected)return 'changed'
+  if(JSON.stringify(g)===old)return true
+  const edited=Date.now(),text=JSON.stringify({...g,edited})
+  if(!parse(text))return false
+  if(read(i)!==old)return 'changed'
+  if(old&&parse(old)){
+   try{localStorage.setItem(prefix+i+'.backup',old)}catch{}
+  }
+  if(read(i)!==old)return 'changed'
   localStorage.setItem(prefix+i,text)
+  g.edited=edited
   return true
  }catch{return false}
 }
@@ -58,7 +100,7 @@ export function loadConfig(){
  let c={...defaultConfig}
  try{
   let d=JSON.parse(read('settings'))
-  for(let k of Object.keys(c))if(typeof d[k]===typeof c[k])c[k]=d[k]
+  for(let k of Object.keys(c))if(typeof d?.[k]===typeof c[k]&&(typeof c[k]!=='number'||(k==='zoom'?between(d[k],.75,1.5):between(d[k],0,1))))c[k]=d[k]
  }catch{}
  return c
 }

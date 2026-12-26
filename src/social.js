@@ -3,6 +3,7 @@ import * as C from './catalog.js'
 import {natures,species} from './people.js'
 import {race} from './portrait.js'
 import {bestFood} from './bonds.js'
+import {unread,affinitySkill,recall,talents,lettersFor} from './letters.js'
 import {memories} from './tales.js'
 import {homeArea} from './terrain.js'
 import {syncTeam,navigate} from './play.js'
@@ -25,7 +26,7 @@ export function people(a,u,d){
  return tabs(['镇上居民','契约伙伴','出战队伍 '+g.party.length+'/2'],i,j=>{d.tab=j;a.refresh()})+
  (all.length?grid(all.sort((a,b)=>b.affinity-a.affinity),n=>btn(face(n.look)+col(n.name+(g.party.includes(n.id)?' · 同行':''),n.job+'　'+(n.affinity?'♥ '+n.affinity:n.id<18?C.areas[homeArea(n,g)][0]:C.professions[n.role]))+(n.id>=18?badge(n.grade):icon('next',14)),()=>a.open('profile',{id:n.id}),'choice'),'two'):
  note(i===1?'前往星辉祈愿，邀请新伙伴入住。':'尚未选择同行伙伴。普通居民好感 20 即可邀请，契约伙伴可以直接同行。'))+
- actions(btn(icon('pet',17)+'幻兽',()=>a.open('pets')),btn(icon('wish',17)+'前往祈愿',()=>a.open('wish'),'primary'))
+ actions(btn('信件与回忆'+(unread(g)?' · '+unread(g):''),()=>a.open('album'),unread(g)?'glint':'light'),btn(icon('pet',17)+'幻兽',()=>a.open('pets')),btn(icon('wish',17)+'前往祈愿',()=>a.open('wish'),'primary'))
 }
 function hero(a,u,n,content,dialog=false){
  return `<div class="bio ${dialog?'dialog':''}"><div class="paperFace">${u.face(n.look,'big',true,n.affinity>20)}</div><section>
@@ -39,6 +40,8 @@ export function profile(a,u,d){
  return hero(a,u,n,text(n.from+' · 喜欢'+n.hobby,'生辰　每年 第 '+n.bday+' 天<br>喜欢的礼物　'+C.itemNames[n.gift])+
    note('同行天赋 · '+C.professions[n.role]+'　'+C.assist[n.role])+
    (n.affinity>=25?note(memories[n.secret]):'')+
+   (affinitySkill(n)!=null?note(talents[affinitySkill(n)]):'')+
+   (n.pages||n.walks?actions(btn('共同回忆　'+(n.pages?.length||0)+' / 3',()=>a.open('album',{id:n.id}))):'')+
    (available(g,n)?actions(teamBtn(a,u,n),btn(here?'对话':'寻访 · '+C.areas[location][0],()=>{
     a.close()
     if(here){a.open('talk',{id:n.id});return}
@@ -53,12 +56,12 @@ export function talk(a,u,d){
  const reply=msg=>{d.msg=msg;a.speak();a.refresh()}
  return hero(a,u,n,`<div class="speech">${d.msg}</div>`+
  grid([
-   ['聊聊',()=>reply(M.talk(g,n))],
+   ['聊聊',()=>{const line=M.talk(g,n);reply(n.spoke%4===1?recall(g,n)||line:line)}],
    ['赠送礼物',()=>a.open('gift',{id:n.id}),n.gave===g.day],
    [n.id>=18?'查看档案':'居民委托',()=>a.open(n.id>=18?'profile':'job',{id:n.id}),n.completed===g.day],
-   [n.affinity<15?'好感 15 出游':n.outing===g.day?'今日已出游':'一起出游',()=>reply(M.together(g,n)),n.affinity<15||n.outing===g.day]
+   [n.affinity<15?'好感 15 出游':n.outing===g.day?'今日已出游':'一起出游',()=>a.open('invitations',{id:n.id}),n.affinity<15||n.outing===g.day]
  ],([t,f,off])=>btn(t,f,'',off),'two')+
- actions(teamBtn(a,u,n),btn('告别',()=>a.close(),'light'))+
+ actions(teamBtn(a,u,n),n.pages||n.walks?btn(lettersFor(g,n).length?'新来信':'回忆',()=>a.open('album',{id:n.id}),'light'):'',btn('告别',()=>a.close(),'light'))+
  (n.affinity>=80&&g.spouse==null?actions(btn('缔结星约',()=>a.open('promise',{id:n.id}),'primary')):'')
  +note('喜欢 '+M.what(n.gift)+'　·　'+n.hobby),true)
 }
@@ -95,7 +98,7 @@ export function job(a,u,d){
   if(q.accepted)g.orders=g.orders.filter(o=>o!==q)
   else {q.accepted=true;g.orders.push(q)}
   a.notify(g.orders.includes(q)?'委托已保留':'已放弃委托');a.refresh()
- }),btn('现在交付',()=>{const s=M.complete(g,n.id);if(s){a.notify(s);a.audio('good');a.back()}},'primary',!M.can(g,{[q.k]:q.num})) ))
+ }),M.can(g,{[q.k]:q.num})?btn('现在交付',()=>{const s=M.complete(g,n.id);if(s){a.notify(s);a.audio('good');a.back()}},'primary'):btn('找材料',()=>a.open('guide',{target:n.name+'的委托',needs:{[q.k]:q.num}}),'light') ))
 }
 export function nickname(a,u,d){
  return '<label class="field">名字<input id="nickname" maxlength="8" value="'+M.petName(a.g,d.id)+'"></label>'+actions(u.btn('确定',()=>{let s=safe($('#nickname').value).trim();if(s){a.g.animals[d.id].nick=s;a.back()}},'primary'))

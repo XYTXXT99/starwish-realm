@@ -697,3 +697,52 @@ kbd{font:11px/1.1 system-ui;padding:3px 5px;min-width:18px;text-align:center;bac
  .grid.cards:not(.only) .pull:nth-child(10){grid-column:2}
 }
 @media (max-aspect-ratio: 10/16){#title{background-position:63% center}}
+
+.side .mailReady{position:relative}
+.mailReady:after{content:"";width:10px;height:10px;position:absolute;right:2px;top:0;border:1px solid #fff1b3;background:#de6552;border-radius:100%}
+.grid.trips{gap:12px;margin:18px 0}
+.inviteScene,.letterHead{background:linear-gradient(0deg,#0c203bf5,transparent 67%,#0c223e44),var(--at) center/cover;color:#fff9de;text-shadow:0 1px 6px #0f2336;overflow:hidden;border:1px solid #9b8354}
+.inviteScene{display:flex;align-items:flex-start;justify-content:flex-end;flex-direction:column;min-height:264px;gap:7px;text-align:left;padding:20px}
+.inviteScene span{display:flex;align-items:center;gap:5px;font-size:13px}
+.inviteScene strong{font:700 1.5rem/1.33 "Songti SC",SimSun,serif}
+.inviteScene:disabled{opacity:.87}
+.stroll .outingPet{position:absolute;right:7px;bottom:10px;object-fit:contain;filter:drop-shadow(0 4px 10px #151136aa);max-height:33%;max-width:45%}
+.stroll .choice{justify-content:space-between}
+.letterHead{display:flex;gap:13px;align-items:center;min-height:113px;border-radius:14px;position:relative;padding:19px;background:linear-gradient(90deg,#0d284bd9,#0d334c91),var(--at) center/cover}
+.letterHead strong{font-size:1.36rem}
+.letterHead small{color:#fff4db}
+.letterHead .face{height:66px;width:66px;flex:none}
+.letterHead .picture{margin-left:auto;max-width:22%;object-fit:contain}
+.letterBody{padding:20px 24px;background:linear-gradient(#fffcf4,#fffbf0);box-shadow:0 4px 12px #71543112;border:1px solid #ccbc98;border-radius:8px;margin-bottom:15px}
+.letterBody b{display:block;text-align:right}
+.letterBody p{font:18px/2 "STKaiti","KaiTi","Songti SC",SimSun,serif}
+.travelPrint{min-height:192px;display:grid;place-items:center;gap:10px}
+.travelPrint img{display:block;max-height:57dvh;width:auto;max-width:100%;object-fit:contain;border-radius:7px;box-shadow:0 4px 12px #12283846;user-select:auto;-webkit-touch-callout:default}
+@media(max-width:650px),(max-height:520px){
+ .grid.trips{grid-template-columns:1fr;gap:9px}
+ .inviteScene{min-height:94px;gap:3px;padding:14px 16px;background:linear-gradient(90deg,#0b2438f3,#0a24382e),var(--at) center/cover}
+ .inviteScene strong{font-size:1.22rem}
+ .letterHead{padding:10px}
+ .letterHead .face{width:48px;height:48px}
+ .letterHead strong{font-size:1.12rem}
+ .travelPrint img{max-height:60dvh}
+}
+
+.inviteScene{position:relative;isolation:isolate;background:#143042}
+.inviteArt{position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#0c203bf5,transparent 67%,#0c223e44),var(--at) center/cover}
+@media(max-width:650px),(max-height:520px){
+ .inviteArt{background:linear-gradient(90deg,#0b2438f3,#0a243824),var(--at) center/cover}
+ .paperFace .face.big,.heroPlate .face.big{
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent),linear-gradient(transparent,#000 6%,#000 94%,transparent);
+  -webkit-mask-composite:source-in;
+  mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent),linear-gradient(transparent,#000 6%,#000 94%,transparent);
+  mask-composite:intersect
+ }
+}
+
+.needRoute{border-radius:14px;background:#ffffff70;padding:9px 17px;border:1px solid var(--line)}
+.needRoute .actions{justify-content:flex-start;margin-top:7px}
+.needRoute .note{padding:6px 0;line-height:1.65}
+.trail #outlineTitle{letter-spacing:0}
+.trail #outline{overflow:hidden;white-space:nowrap;max-width:12em;text-overflow:ellipsis}
+@media(max-width:600px){.trail #outline{max-width:9.5em}}
