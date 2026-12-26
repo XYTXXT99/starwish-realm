@@ -1,6 +1,8 @@
 import {random,range,clamp,dist,lerp} from './random.js'
 import {art,cells,sheet,surface,sprite,gradient,radial,glow,star,ellipse,stroke} from './art.js'
 import {W,H,waterline} from './terrain.js'
+import {drawIslands,skyLights,lightColor} from './islands.js'
+import {drawWarning,drawIntent} from './duel.js'
 import {animal} from './fauna.js'
 import {actor} from './figures.js'
 import {weather,season,maxHP} from './model.js'
@@ -76,6 +78,7 @@ function trail(c,w,paths,area){
  c.restore()
 }
 function terrain(w,g){
+ if(w.area===4)return drawIslands(w,g,W,H)
  const tile=surface(W,H),c=tile.getContext('2d',{alpha:false,willReadFrequently:true}),a=w.area,ss=season(g)
  const r=random(w.key+'terrain')
  if(!a){
@@ -257,6 +260,14 @@ function drawObject(c,v,o,t,near,show){
    }
    return
  }
+ if(type==='guardian'){
+   if(w.foes.some(e=>e.k===12+k))return
+   const lit=g.sky.rites[k]>=0
+   animal(c,'monsters',k+12,x,y,b,t,-1)
+   label(c,x,y+15,(lit?'✦ ':'')+o.label,false,lit||near)
+   if(lit)glow(c,x,y-89,90,lightColor[k]+'4a')
+   return
+ }
  if(type==='wild'){
   animal(c,'pets',k,x,y,b,t)
   if(near||show)label(c,x,y-b-16,o.label)
@@ -287,11 +298,15 @@ function drawObject(c,v,o,t,near,show){
  if((k===6&&pic==='relics'||type==='wish')&&(g.time>=1080||g.time<400)){
   c.save();c.globalCompositeOperation='lighter';glow(c,x-b*.2,y-h*.75,124,'#ffc462a3');c.restore()
  }
- if(type==='gate'||type==='building'||type==='wish'||type==='story'||type==='jobs'||type==='sell'||type==='floor'||near)
+ if(type==='beacon'||type==='gate'||type==='building'||type==='wish'||type==='story'||type==='jobs'||type==='sell'||type==='floor'||near)
    label(c,x,y-4,o.label,false,near||type==='story')
 }
 
 function effect(c,f){
+ if(f.type==='impact'){
+   c.save();c.globalAlpha=f.left/f.time
+   drawIntent(c,f.warn,true);c.restore();return
+ }
  let {x,y,r,tone}=f,progress=1-f.left/f.time,size=r*(.28+.72*progress)
  c.save();c.globalAlpha=1-progress;c.translate(x,y-26);c.rotate(f.angle)
  c.lineWidth=6;c.strokeStyle=tone
@@ -329,7 +344,7 @@ export function paint(cv,v,settings){
  let shake=settings.still?0:v.trauma*21
  c.setTransform(dpr*scale,0,0,dpr*scale,dpr*(-left*scale+shake*sin(t*125)),dpr*(-top*scale+shake*cos(t*111)))
  c.drawImage(w.base,left,top,vw,vh,left,top,vw,vh)
- if(w.area!==3&&top+vh>1280){
+ if(w.area<3&&top+vh>1280){
   for(let i=0;i<300;i++){
    let x=(i*236.7+sin(t*.4+i*13)*27+W)%W
    if(x<left||x>left+vw||abs(x-w.bridge)<83)continue
@@ -345,17 +360,11 @@ export function paint(cv,v,settings){
  }
  const entities=[...w.sorted,...w.foes,...w.actors,...v.friends,p]
  const visible=entities.filter(e=>e.x>left-205&&e.x<left+vw+205&&e.y>top-70&&e.y<top+vh+423)
- for(let e of w.foes)if(e.warn){
-  let {x,y,left:l,time,r,shots}=e.warn
-  if(!shots){
-   ellipse(c,x,y,r,.76*r,'#c2342b66');c.lineWidth=2;c.strokeStyle='#ffac8d';c.stroke()
-   ellipse(c,x,y,r*(1-l/time),.76*r*(1-l/time),'#fc7048a8')
-  }else stroke(c,[e.x,e.y-22,x,y-22],'#fc6e56b0',3)
- }
+ for(let e of w.foes)if(e.warn)drawWarning(c,e)
  visible.sort((a,b)=>a.y-b.y)
  for(let e of visible){
    if(e===p){
-     actor(c,p,g.look,115,t,true)
+     actor(c,p,g.look,115,t,true,settings.still)
      if(v.ward>0){ellipse(c,p.x,p.y-53,58,72,'#a6efeb26');c.lineWidth=2;c.strokeStyle='#fff1afbd';c.stroke()}
      continue
    }
@@ -371,7 +380,8 @@ export function paint(cv,v,settings){
      break
     }
     case 'enemy':{
-     animal(c,'monsters',e.k,e.x,e.y,e.width,t,e.dir||1,e.flash)
+     animal(c,'monsters',e.k,e.x,e.y,e.width,t,e.dir||1,settings.still?0:e.flash)
+     if(e===v.boss)break
      const wide=e.k>=8?114:61
      const y=e.y-e.width-16
      c.fillStyle='#312331ba';c.fillRect(e.x-wide/2-2,y-2,wide+4,8)
@@ -382,6 +392,7 @@ export function paint(cv,v,settings){
     default:drawObject(c,v,e,t,v.near===e,settings.labels)
    }
  }
+ if(w.area===4)skyLights(c,v,t)
  for(let f of v.effects)effect(c,f)
  for(let b of v.bullets){
   glow(c,b.x,b.y-36,22,b.color+'cc');ellipse(c,b.x,b.y-36,7,5,'#fff',b.angle)
@@ -438,7 +449,7 @@ export function drawMap(cv,v,small=false){
  c.save()
  for(let e of w.objects){
    let x=(e.x-ox)*s,y=(e.y-oy)*s
-   if(e.type==='prop'||e.type==='building'||e.type==='wish'||e.type==='gate'||e.type==='story'){
+   if(e.type==='guardian'||e.type==='beacon'||e.type==='prop'||e.type==='building'||e.type==='wish'||e.type==='gate'||e.type==='story'){
     if(e.type==='prop'&&e.width<125)continue
     sprite(c,e.pic,e.k,x,y,e.width*s)
    }

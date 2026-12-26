@@ -6,8 +6,8 @@ import {petName} from './model.js'
 import {occasion} from './letters.js'
 import {random} from './random.js'
 
-const views=['village','forest','beach','vault']
-const place=['风铃镇','月光森林','星沉海岸','深星遗迹']
+const views=['village','forest','beach','vault','clouds']
+const place=['风铃镇','月光森林','星沉海岸','深星遗迹','风栖群岛']
 const serif='"Songti SC","STSong","SimSun",serif'
 const sans='"Microsoft YaHei",sans-serif'
 // Draw portraits from the same game rig. Keep the eyes on the upper third,

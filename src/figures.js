@@ -82,7 +82,7 @@ export function drawFigure(c,o,height,step=0,t=0){
  }else c.drawImage(cv,0,breath,w,h-breath)
  c.restore()
 }
-export function actor(c,p,o,h,t,hero){
+export function actor(c,p,o,h,t,hero,still=false){
  let x=p.x,y=p.y,step=p.moving?sin(p.step):0
  c.save();c.translate(x,y)
  ellipse(c,6,-1,h*.22,h*.071,'#24203943')
@@ -95,7 +95,7 @@ export function actor(c,p,o,h,t,hero){
  c.translate(0,-abs(step)*2)
  const bend=p.slash>0?sin(p.slash*10)*.13:p.roll>0?.24:.018*step
  c.rotate(-bend)
- if(p.hurt>.2)c.filter='brightness(1.86) sepia(.23)'
+ if(!still&&p.hurt>.24)c.filter='brightness(1.26) sepia(.2)'
  drawFigure(c,o,h,step,t)
  c.restore()
  if(hero){

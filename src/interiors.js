@@ -74,12 +74,14 @@ export function inside(a,u,d){
   ${btn(icon(found?'check':'wish',18),search,'glimmer '+(found?'dormant':''),false,found?secret:'调查发光处')}</div>
  </div><div class="houseLine">${who}<p>${caption}</p>${btn(icon('prev',15)+'离开',()=>a.close(),'light')}</div></div>`
 }
+import {finishPeace} from './sky.js'
 export function starmill(a,u,d){
  const g=a.g,station=d.id
  const played=g.flags['circuit'+station]===g.day
- const s=d.s??=circuit(g.seed+'-'+g.day+'|'+station,station===6?4:3)
+ const s=d.s??=circuit(g.seed+'-'+g.day+'|'+station,station===12?5:station===6?4:3)
  const active=light(s),n=s.grid.length
  const update=()=>{
+   if(station===12&&light(s).size===n)return finishPeace(a,3)
    const m=circuitReward(g,s,station)
    if(m){a.audio('rare');a.jump('message',{title:'星光流转',message:'最后一颗星亮了起来。你转动了 '+s.steps+' 次星盘，获得 '+m+'。'})}
    else a.refresh()
@@ -90,7 +92,7 @@ export function starmill(a,u,d){
  return played?text('星盘正在运转','今天已经修好了，明天会出现新的星阵。')+actions(u.btn('返回',()=>a.back(),'primary')):
   row(col('点按星块，顺时针旋转','从金色星芒出发，连通所有星星。'),'<b>'+active.size+' / '+n+'</b>')+
   '<div class="circuitBoard" style="--w:'+s.width+'">'+s.grid.map((f,i)=>u.btn(art(f,i),()=>rotate(i),active.has(i)?'live':'',false,'旋转第 '+(i+1)+' 块')).join('')+'</div>'+
-  actions(u.btn('重新摆放',()=>{s.grid=s.start.slice();s.steps=0;a.refresh()},'light'),u.btn('提示下一步',()=>{assist(s);update()},'primary'))+note('已转动 '+s.steps+' 次 · 可以随时使用提示。每处星盘每天可领取一次奖励。')
+  actions(u.btn('重新摆放',()=>{s.grid=s.start.slice();s.steps=0;a.refresh()},'light'),u.btn('提示下一步',()=>{assist(s);update()},'primary'))+note('已转动 '+s.steps+' 次 · 可以随时使用提示。'+(station===12?'连通所有星星就能拿到灯火。':'每处星盘每天可领取一次奖励。'))
 }
 const orders={
  1:[[15,16,17,31,32,37],['炉边的客人','远行的商队','借宿的游吟诗人']],

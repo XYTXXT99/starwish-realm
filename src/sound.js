@@ -73,7 +73,7 @@ export function soundInit(config,area=0){
 }
 export function chime(k,gain=.4){
  if(!ctx||gain<=0)return
- let [f,d,kind,to]={click:[780,.085,'sine',510],spark:[880,.48,'sine',1580],attack:[238,.13,'sawtooth',52],hurt:[168,.16,'triangle',33],dash:[310,.14,'triangle',79],spell:[430,.43,'sine',1120],open:[460,.24,'sine',679],rare:[690,1.25,'sine',1482],good:[502,.29,'sine',878]}[k]||[720,.13,'sine',680]
+ let [f,d,kind,to]={warning:[163,.36,'sine',296],impact:[133,.52,'triangle',35],click:[780,.085,'sine',510],spark:[880,.48,'sine',1580],attack:[238,.13,'sawtooth',52],hurt:[168,.16,'triangle',33],dash:[310,.14,'triangle',79],spell:[430,.43,'sine',1120],open:[460,.24,'sine',679],rare:[690,1.25,'sine',1482],good:[502,.29,'sine',878]}[k]||[720,.13,'sine',680]
  let osc=ctx.createOscillator(),g=ctx.createGain(),now=ctx.currentTime
  osc.type=kind
  osc.frequency.value=f;osc.frequency.exponentialRampToValueAtTime(to,now+d*.68)

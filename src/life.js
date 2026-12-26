@@ -2,8 +2,8 @@ import * as C from './catalog.js'
 import * as M from './model.js'
 import {range,clamp,random} from './random.js'
 import {tales,goals,badges} from './tales.js'
-import {drawMap} from './paint.js'
-import {homeArea} from './terrain.js'
+export {map} from './cartography.js'
+import {guardians} from './islands.js'
 import {species} from './people.js'
 import {race} from './portrait.js'
 import {navigate} from './play.js'
@@ -144,7 +144,13 @@ export function journal(a,u,d){
  const {btn,tabs}=u,g=a.g,i=d.tab||0
  let current=g.flavor.event[g.story],e=tales[current]
  const main=()=>{
-  if(!e)return text('六盏星灯已经亮起','这本旅行手记还有许多空白页。回家、出海、重访朋友，明天的故事由你继续写。')+actions(btn('回顾旅程',()=>a.open('ending'),'primary'))+history()
+  if(!e){
+    const lit=g.sky.rites.filter(r=>r>=0).length
+    const lead=()=>{if(g.area!==4)a.travel(4);else a.close();let o=a.v.w.objects.find(o=>o.type==='beacon');navigate(a.v,o,o)}
+    return '<div class="story beacon"><small>后日谈　·　灯火 '+lit+'/4</small><h2>风栖群岛</h2><p>'+(g.sky.lit?'云海灯塔照亮了航路。回到塔下，可以选择新的祝福。':'云上的航路已经开启。帮守护者实现心愿，或接受它们的切磋邀请，带着四道灯火回到塔下。')+'</p></div>'+
+    grid(guardians,(name,k)=>row(picture('sentinels',k,49)+col(name,['等待相遇','完成心愿','通过试炼'][g.sky.rites[k]+1]),'','slot'),'two')+
+    actions(btn('回顾旅程',()=>a.open('ending')),btn('前往归航灯塔',lead,'primary'))
+  }
   return `<div class="story"><small>星图　${g.story+1} / 6　·　可自由选择</small><h2>${e.title}</h2><p>${e.text}</p></div>`+
    grid(e.choices,([n,t,c],k)=>row(col(n,t+'<br>'+req(g,c)),M.can(g,c)?btn('选择',()=>a.open('decide',{id:current,k}),'primary'):btn(g.tracking===k?'已跟踪':'怎么做',()=>a.open('guide',{pick:k}),g.tracking===k?'selected':'light'),'slot'),'single')+
    note('三选一。物品交付会扣除，累计进度会保留。每一章都可以用生活技能完成。')
@@ -171,7 +177,7 @@ export function ending(a,u,d){
  return `<div class="story ending"><small>星愿大陆 · 六章终</small><h2>${g.world}的灯亮了</h2>
  <p>${g.name}，你走过了 ${g.visited.length} 片土地，认识了 ${M.value(g,'meet')} 位朋友。第 ${g.day} 天，回家的路也成了星图的一部分。</p></div>`+
  grid(g.flavor.event,id=>col(tales[id].title,tales[id].choices[g.choices[id]]?.[0]||''),'two')+
- actions(u.btn('继续自由生活',()=>a.close(),'primary'))
+ note('新的航路已经开启。可以随时从地图前往风栖群岛，结识云海上的四位守护者。')+actions(u.btn('继续自由生活',()=>a.close()),u.btn('启航 · 风栖群岛',()=>a.travel(4),'primary'))
 }
 export function awards(a,u,d){
  const g=a.g
@@ -180,19 +186,4 @@ export function awards(a,u,d){
   const [title,k,n]=badges[i],v=M.value(g,k),done=g.stamps.includes(i)
   return row(icon('award',24)+col(title,goals[k]+'　'+v+' / '+n),u.btn(done?'已领取':credit(1,120),()=>exchange(a,()=>M.claim(g,i)),'light',done||v<n),'slot')
  },'two')
-}
-export function map(a,u,d){
- const {btn,mount}=u,{g,v}=a
- mount(()=>{
-  const map=$('#largeMap')
-  drawMap(map,v)
-  map.onclick=e=>{const b=map.getBoundingClientRect();let p={x:(e.clientX-b.left)*2880/b.width,y:(e.clientY-b.top)*2160/b.height};a.close();navigate(v,p)}
- })
- const targets=v.w.objects.filter(o=>['building','story','gate','fish','wish','chest','floor','sell','jobs'].includes(o.type))
- return `<div class="maplayout"><section><canvas id="largeMap" width="960" height="720"></canvas>
- ${note('点图寻路 · 蓝色是你，绿色是居民，红色是敌人。')}</section><section><small>快速传送</small>
- ${grid(C.areas,([name,t,id,k],i)=>btn(picture(id,k,38)+col(name,g.area===i?'你在这里':g.visited.includes(i)?'已探索':'初访 +100 星钻'),()=>a.travel(i),'choice '+(g.area===i?'selected':'')),'two')}
- ${heading(C.areas[g.area][0]+' · 导航')}
- ${grid(targets.map(o=>[o.label,o]).concat(v.w.foes.filter(e=>e.k>=8).map(e=>[e.label,e])),([n,e])=>btn(n,()=>{a.close();navigate(v,e,e)},'light'),'three')}
- </section></div>`
 }

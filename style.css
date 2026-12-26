@@ -746,3 +746,67 @@ kbd{font:11px/1.1 system-ui;padding:3px 5px;min-width:18px;text-align:center;bac
 .trail #outlineTitle{letter-spacing:0}
 .trail #outline{overflow:hidden;white-space:nowrap;max-width:12em;text-overflow:ellipsis}
 @media(max-width:600px){.trail #outline{max-width:9.5em}}
+
+.grid.pairs{grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(6px,1.4vmin,14px);margin:12px auto;max-width:526px}
+.pairs button.mirage{display:grid;place-items:center;min-width:0;height:clamp(68px,15dvh,119px);padding:5px;background:radial-gradient(circle,#415777,#1e3248);color:var(--gold);box-shadow:inset 0 0 0 3px #fff2da48,inset 0 0 0 5px #c9915e9c}
+.pairs button.mirage.shown{background:#fff8e7;color:#423f44}
+.pairs button.mirage:disabled{background:#d5eadc;opacity:.85;box-shadow:inset 0 0 0 2px #7dba9b}
+.pairs .picture{width:min(100%,92px)!important;height:auto!important;max-height:13dvh;object-fit:contain}
+.bio .grove{min-width:0}
+.grove .picture{width:100%!important;height:auto!important;object-fit:contain;max-height:43dvh;max-width:368px}
+.story.beacon{background-image:linear-gradient(90deg,#142542f2,#18355083),url(assets/skies.webp)}
+@media(max-width:650px){.grove .picture{max-height:29dvh}.screen-keeper .grove{padding:8px}.screen-keeper .speech{margin:10px 0}}
+@media(max-height:500px){.pairs button.mirage{height:58px}.grove .picture{max-height:64dvh}}
+
+.maplayout,.maplayout>section{min-width:0}
+.maplayout .chart{position:sticky;top:0;align-self:start;padding:2px}
+.maplayout .choice.selected{background:#deeee4;border-color:#569982}
+.mapKey{display:flex;justify-content:center;gap:14px;font-size:12px;margin:13px 0 8px}
+.mapKey span{display:flex;gap:5px;align-items:center}
+.mapKey span:before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#286bdc;border:1px solid #413b34a1}
+.mapKey span:nth-child(2):before{background:#72f1bd}
+.mapKey span:nth-child(3):before{background:#ed574e}
+.mapKey span:nth-child(4):before{background:#ffe074;transform:rotate(45deg);border-radius:1px}
+#previewNote{text-align:center;min-height:3em;font-size:13px;line-height:1.55;color:var(--muted);margin:0}
+.mapFilter{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:15px 0 10px}
+.mapFilter button{font-size:13px;padding:6px 14px;min-height:32px;border-radius:22px;margin-left:6px}
+.waypoints .light{min-width:0;min-height:37px;gap:4px}
+.waypoints .dangerRoute{color:#9a3d2e}
+.waypoints small{font-size:11px}
+@media(max-width:700px) and (orientation:portrait){
+ .maplayout .chart{position:relative}
+ .maplayout .choice .picture{height:30px!important;width:30px!important}
+ .maplayout .choice{gap:6px}
+ .mapKey{gap:10px;margin:10px 0 7px}
+ #previewNote{font-size:12px;margin-bottom:10px}
+ .mapFilter{margin-top:10px}
+ .waypoints .light{font-size:.78rem!important}
+}
+@media(max-height:535px) and (orientation:landscape){.maplayout .chart{position:relative}}
+
+#duel{position:absolute;left:50%;transform:translateX(-50%);top:var(--top);min-width:350px;padding:11px 18px 5px;background:linear-gradient(110deg,#311e36e8,#302c41ee);border:1px solid #e8c89c;border-radius:15px;box-shadow:0 3px 12px #231d3140;color:#fff5de;text-align:center;font-size:14px;overflow:hidden}
+#duel>div:first-child{display:flex;justify-content:space-between;gap:12px}
+#duel span{font-variant-numeric:tabular-nums;font-size:.9em}
+#duel small{display:block;font-size:.93em;color:#e6dfd4;line-height:1.55}
+#duel.danger small{color:#ffdc94}
+.bossMeter{border-radius:8px;margin:5px 0;background:#332137;overflow:hidden}
+.bossMeter i{display:block;height:6px;background:linear-gradient(90deg,#c33642,#fc8e66);transition:width .14s ease-out}
+.windup{height:3px;margin:5px auto 0;overflow:hidden;border-radius:4px}
+.windup i{display:none;height:100%;background:#ffda84}
+.danger .windup{background:#160c21a1}
+.danger .windup i{display:block}
+@media(max-width:1330px){
+ #duel{min-width:295px;left:56%;font-size:13px}
+}
+@media(max-width:1090px){
+ #hud:has(#duel:not([hidden])) #hint{display:none}
+ #duel{left:var(--left);top:calc(var(--top) + 62px);min-width:228px;padding:7px 11px 5px;transform:none;font-size:12px}
+}
+@media(max-width:600px) and (orientation:portrait){
+ #duel{top:calc(var(--top) + 95px);min-width:min(216px,68vw);width:68vw}
+ .bossMeter{margin:4px 0}
+ .bossMeter i{height:4px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #duel{left:var(--left);top:calc(var(--top) + 52px);font-size:11px;min-width:195px}
+}

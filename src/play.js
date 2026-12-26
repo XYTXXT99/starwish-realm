@@ -2,6 +2,7 @@ import {buildWorld,walkable,locateResidents,nearest,route,W,H} from './terrain.j
 import {clamp,lerp,dist,random} from './random.js'
 import * as M from './model.js'
 import * as C from './catalog.js'
+import {intent,threatened,phase} from './duel.js'
 import {spirits} from './bonds.js'
 
 const stepAngle=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x)
@@ -34,7 +35,7 @@ export function syncTeam(v){
  })
 }
 export function interactables(v){
- return [...v.w.actors,...v.w.objects.filter(o=>o.label)]
+ return [...v.w.actors,...v.w.objects.filter(o=>o.label&&(o.type!=='guardian'||!v.w.foes.some(e=>e.k===12+o.k)))]
 }
 export function nearestObject(v){
  const p=v.hero
@@ -106,7 +107,13 @@ export function fx(v,p,tone,r=80,time=.45,type='ring',angle=0){
 function kill(v,e){
  const {g,w}=v
  w.foes=w.foes.filter(k=>k!==e)
- let prize=M.win(g,e)
+ if(v.boss===e){v.boss=null;v.ctx.sound('rare')}
+ let prize
+ if(e.k>=12){
+   v.victory=e.k-12
+   v.bullets=v.bullets.filter(b=>!b.enemy)
+   v.hero.iframes=1
+ }else prize=M.win(g,e)
  if(v.hunt===e.id){v.hunt=0;clearPath(v)}
  if(prize)v.ctx.notify(prize)
  fx(v,e,'#f7cc79',e.width,.75,'burst')
@@ -114,17 +121,22 @@ function kill(v,e){
 }
 function damage(v,e,amount,color,slow=0){
  if(e.hp<=0)return
+ const higher=e.hp*2>e.max
  e.hp=Math.max(0,e.hp-amount);e.flash=.16;e.slow=Math.max(slow,e.slow)
  e.aggro=5;v.combat=5
  display(v,e,String(amount),color,e.width,true)
  if(!e.hp)kill(v,e)
+ else if(e.k>=8&&higher&&e.hp*2<=e.max){
+   display(v,e,'二阶段','#ffda8a',e.width+42,true)
+   fx(v,e,'#f9c573',129,.47,'burst')
+ }
 }
 function hurt(v,amt,from){
  const p=v.hero,g=v.g
  if(p.iframes>0||g.hp<=0)return
  p.iframes=.48;p.hurt=.38
  let shield=g.party.filter(i=>g.npcs[i].role===3).length
- amt=Math.ceil(amt*[.34,1,1.6][g.mode]*(1-shield*.18)*(1-.08*g.party.filter(i=>g.npcs[i].pages?.[2]?.choice===1).length)*(v.ward>0?.45:1))
+ amt=Math.ceil(amt*(g.sky?.leader===1?.88:1)*[.34,1,1.6][g.mode]*(1-shield*.18)*(1-.08*g.party.filter(i=>g.npcs[i].pages?.[2]?.choice===1).length)*(v.ward>0?.45:1))
  g.hp=Math.max(0,g.hp-amt)
  v.trauma=.2
  display(v,p,'−'+amt,'#ffb4a3',117,true);v.ctx.sound('hurt')
@@ -188,33 +200,73 @@ export function skillMove(v,index,vector){
  }
  fx(v,center,col,radius||65,.55,k===0?'slash':k===3?'meteor':'ring',p.angle)
 }
+// Once a telegraph is visible it cannot turn or follow the player.
+function bossMove(v,e,dt,distance){
+ const {hero:p,g,w}=v
+ v.boss=e
+ if(e.warn){
+   const w=e.warn
+   w.left-=dt
+   if(w.left>0)return
+   const amount=15+2*e.lv
+   if(w.shots.length){
+     for(let a of w.shots)shot(v,e,{x:e.x+1,y:e.y},amount,'#fe6344',w.speed,true,0,a)
+   }else{
+     if(threatened(w,p))hurt(v,amount,e)
+     v.effects.push({type:'impact',warn:w,time:.28,left:.28})
+   }
+   v.ctx.sound('impact')
+   e.warn=null;e.sequence=(e.sequence||0)+1
+   e.timer=(phase(e)===2?.91:1.24)*(g.mode===0?1.2:1)
+   return
+ }
+ if(e.timer<=0&&distance<=397){
+   e.warn=intent(e,p,g.mode)
+   v.ctx.sound('warning')
+   return
+ }
+ if(distance>118){
+   const pace=(e.k===15?127:96)*(e.slow>0?.28:1)*dt
+   let a=stepAngle(e,p)
+   const prev={x:e.x,y:e.y}
+   if(e.detour?.length){
+     let at=e.detour[0]
+     a=stepAngle(e,at)
+     if(dist(e,at)<6)e.detour.shift()
+   }
+   moved(w,e,cos(a)*pace,sin(a)*pace)
+   if(dist(prev,e)<pace*.3&&!e.detour?.length)e.detour=route(w,e,p,100).slice(0,6)
+ }
+}
 function updateFoes(v,dt){
+ v.boss=null
+
  const {hero:p,w,g}=v
  for(let e of w.foes){
   e.timer-=dt;e.aggro=Math.max(0,(e.aggro||0)-dt);e.slow=Math.max(0,e.slow-dt);e.flash=Math.max(0,e.flash-dt)
-  const boss=e.k>=8,d=dist(p,e),ranged=[2,3,6,9,11].includes(e.k)
-  if(d<285+(boss?95:0)||e.aggro>0){
+  const boss=e.k>=8,d=dist(p,e),ranged=[2,3,6].includes(e.k)
+  if(d<(boss?390:285)||e.aggro>0||e.warn){
     e.dir=p.x>e.x?1:-1
     v.combat=1.6
-    const danger=boss?130:80
+    if(boss){bossMove(v,e,dt,d);continue}
+    const danger=80
     if(e.warn){
       e.warn.left-=dt
       if(e.warn.left<=0){
-       let dmg=(boss?17:8)+e.lv*2
-       if(e.warn.shots){
-        for(let i of boss?[-.36,0,.36]:[0])shot(v,e,e.warn,dmg,'#ff785d',boss?232:196,true,0,i)
-       }else{
-        if(dist(e.warn,p)<danger)hurt(v,dmg,e)
+       let dmg=8+e.lv*2
+       if(e.warn.shots)shot(v,e,e.warn,dmg,'#ff785d',196,true)
+       else{
+        if(dist(e.warn,p)<=danger)hurt(v,dmg,e)
         fx(v,e.warn,'#ff785d',danger,.33,'burst')
        }
-       e.warn=null;e.timer=boss?1.35:1.62
+       e.warn=null;e.timer=1.62
       }
     }else if(d>(ranged?221:danger*.73)){
-      const s=(boss?85:54+e.lv*4)*dt*(e.slow>0?.28:1)
+      const s=Math.min(145,54+e.lv*4)*dt*(e.slow>0?.28:1)
       let a=stepAngle(e,p)
       moved(w,e,cos(a)*s,sin(a)*s)
     }else if(e.timer<=0){
-      const delay=boss?.83:.64
+      const delay=.64
       e.warn={x:ranged?p.x:e.x,y:ranged?p.y:e.y,shots:ranged,left:delay,time:delay,r:danger}
     }
   }else{
@@ -227,7 +279,7 @@ function updateFoes(v,dt){
  for(let b of v.bullets){
   b.x+=cos(b.angle)*b.speed*dt;b.y+=sin(b.angle)*b.speed*dt;b.life-=dt
   if(b.enemy){
-    if(dist(b,p)<29){hurt(v,b.amount,b);b.life=0}
+    if(dist(b,p)<23){hurt(v,b.amount,b);b.life=0}
   }else{
     const e=nearestEnemy(v,46,b)
     if(e){damage(v,e,b.amount,b.color,b.slow);fx(v,e,b.color,52,.33);b.life=0}

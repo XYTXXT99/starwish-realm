@@ -1,3 +1,4 @@
+import {newSky} from './model.js'
 import {equipment,crops,edible,petGrade} from './catalog.js'
 import {badges} from './tales.js'
 import {profileLimits} from './people.js'
@@ -14,6 +15,12 @@ const day=(d,g)=>integer(d,1,g.day)
 const keys=(obj,hi)=>Object.keys(obj).every(k=>String(+k)===k&&integer(+k,0,hi))
 function consistent(g){
  const f=g.flavor
+ if(g.sky!==undefined){
+   const s=g.sky
+   if(!dict(s)||!arr(s.rites,4,r=>integer(r,-1,1))||s.rites.length!==4||!integer(s.fish,0,3)||!integer(s.leader,-1,2)||typeof s.lit!=='boolean')return false
+   if(s.lit!==(s.leader>=0)||s.lit&&s.rites.includes(-1)||(!g.ending||!g.visited.includes(4))&&(s.fish||s.rites.some(r=>r>=0)))return false
+ }else if(g.area===4)return false
+ if((g.area===4||g.visited.includes(4))&&!g.ending)return false
  if(!g.name.trim()||!g.world.trim()||typeof g.seed!=='string'||!integer(g.edited,0,1e15))return false
  if(!integer(f.season,0,3)||!integer(f.weather,0,4)||!integer(f.rule,0,4)||!unique(f.event)||f.event[5]!==5)return false
  if(g.tracking!=null&&!integer(g.tracking,0,2))return false
@@ -49,12 +56,12 @@ function flat(d,depth=0){
 export function validate(g){
  try{
  if(!flat(g)||g.version!==1||!str(g.name,20)||!/^[A-Z0-9一-龥_-]{1,24}$/.test(g.seed)||!str(g.world,24)||!look(g.look))return false
- if(!integer(g.area,0,3)||!integer(g.talent,0,4)||!integer(g.story,0,6)||!integer(g.mode,0,2)||!integer(g.day,1,1e6)||!integer(g.level,1,1e6)||!between(g.hp,0,1e9)||!between(g.time,0,1442)||!between(g.x,0,2880)||!between(g.y,0,2160)||!between(g.play,0,1e11))return false
+ if(!integer(g.area,0,4)||!integer(g.talent,0,4)||!integer(g.story,0,6)||!integer(g.mode,0,2)||!integer(g.day,1,1e6)||!integer(g.level,1,1e6)||!between(g.hp,0,1e9)||!between(g.time,0,1442)||!between(g.x,0,2880)||!between(g.y,0,2160)||!between(g.play,0,1e11))return false
  if(!['bag','animals','rolls','choices','pickups','enemies','gifted','stats','decor','flavor','flags','side'].every(k=>dict(g[k],6000)))return false
  if(!['bag','decor','rolls','stats'].every(key=>Object.values(g[key]).every(n=>integer(n,0,1e11))))return false
  if(!arr(g.npcs,34,(n,i)=>n.id===i&&look(n.look)&&str(n.name,12)&&str(n.job,20)&&str(n.from)&&str(n.hobby)&&integer(n.route,0,60)&&integer(n.affinity,0,100)&&integer(n.nature,0,7)&&integer(n.gift,5,39)&&integer(n.grade,0,3)&&integer(n.role,0,3)&&integer(n.friend,0,17))||g.npcs.length!==34)return false
  if(!idx(g.gear,29)||!integer(g.equip[0],0,29)||!arr(g.equip,3,id=>integer(id,-1,29))||g.equip.length!==3||!idx(g.spells,5,2)||g.spells.length!==2)return false
- if(!idx(g.party,33,2)||!idx(g.partners,33,34)||!idx(g.visited,3)||!idx(g.stamps,40)||!idx(g.fair,1e6)||!integer(g.pet,-1,11)||g.pet>=0&&!g.animals[g.pet])return false
+ if(!idx(g.party,33,2)||!idx(g.partners,33,34)||!idx(g.visited,4)||!idx(g.stamps,badges.length-1)||!idx(g.fair,1e6)||!integer(g.pet,-1,11)||g.pet>=0&&!g.animals[g.pet])return false
  if(!Object.entries(g.animals).every(([k,q])=>integer(+k,0,11)&&str(q.nick,16)&&integer(q.love,0,1e8)))return false
  if(!arr(g.plot,6,p=>!p||integer(p.i,0,39)&&integer(p.when,0,1e6))||g.plot.length!==6||!arr(g.room,48,p=>integer(p.i,0,39)&&integer(p.x,0,7)&&integer(p.y,0,5)))return false
  if(!arr(g.orders,34,e=>integer(e.id,0,33)&&integer(e.k,5,39)&&integer(e.num,1,15)&&dict(e.prize))||!idx(g.flavor.event,5,6)||g.flavor.event.length!==6||!idx(g.skills,1e11,7)||g.skills.length!==7)return false
@@ -69,7 +76,7 @@ export function validate(g){
 }
 export function parse(s){
  if(!s||s.length>1000000)return null
- try{const g=JSON.parse(s);return validate(g)?g:null}catch{return null}
+ try{const g=JSON.parse(s);if(!validate(g))return null;g.sky??=newSky();return g}catch{return null}
 }
 function read(key){try{return localStorage.getItem(prefix+key)}catch{return null}}
 export const revision=i=>read(i)

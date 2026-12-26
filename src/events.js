@@ -1,5 +1,6 @@
 import {season,fair,can,pay,getRewards,stepRng,catchFish,adopt,give,value,maxHP,record,petName} from './model.js'
 import {seasonsFair,festivals,creatures,services,areas,buildings} from './catalog.js'
+import {finishPeace} from './sky.js'
 import {syncTeam} from './play.js'
 import {req} from './life.js'
 import {range} from './random.js'
@@ -25,9 +26,9 @@ export function clock(a,u,d){
 export function fish(a,u,d){
  let {g}=a
  if(!d.cast){
-  return '<div class="center">'+picture('items',11,126)+'</div>'+text('河面泛起了波纹','浮标进入金色区域就收竿，越接近中央，收获越好。可以用空格键收竿。')+actions(u.btn('抛竿',()=>{d.cast=true;d.pos=stepRng(g,'float')()*.42+.29;a.refresh()},'primary'))
+  return '<div class="center">'+picture('items',11,126)+'</div>'+text(d.sky?'星河倒映在云里':'河面泛起了波纹',d.sky?'浮标进入金色区域就收竿，靠近中央可获得两点星光，也可按空格收竿。':'浮标进入金色区域就收竿，越接近中央，收获越好。可以用空格键收竿。')+actions(u.btn('抛竿',()=>{d.cast=true;d.pos=stepRng(g,'float')()*.42+.29;a.refresh()},'primary'))
  }
- if(d.result)return '<div class="center">'+item(11,105)+'</div>'+note(d.result)+actions(u.btn('离开',()=>a.back()),u.btn('再钓一次',()=>{d.result=null;d.pos=stepRng(g,'float')()*.42+.29;a.refresh()},'primary'))
+ if(d.result)return '<div class="center">'+item(11,105)+'</div>'+note(d.result)+actions(u.btn('离开',()=>a.back()),d.sky&&g.sky.fish>=3?u.btn('归还三点星光',()=>finishPeace(a,2),'primary'):u.btn('再钓一次',()=>{d.result=null;d.pos=stepRng(g,'float')()*.42+.29;a.refresh()},'primary'))
  const half=g.talent===3?.205:g.mode===0?.185:.141
  const start=performance.now()
  const pointer=()=>.5+.48*Math.sin((performance.now()-start)*.0026-1.56)
@@ -35,6 +36,10 @@ export function fish(a,u,d){
  const hit=()=>{
   if(performance.now()-start<240)return
   const diff=Math.abs(pointer()-d.pos);d.result=diff<half?catchFish(g,diff<.052):'鱼甩开了钩子。下一次等它游进金色区域。'
+  if(d.sky){
+   if(diff<half)g.sky.fish=Math.min(3,g.sky.fish+(diff<.052?2:1))
+   d.result+=(diff<.052?'　完美收竿！':'')+'　星光 '+g.sky.fish+' / 3'
+  }
   a.audio(diff<half?'spark':'dash');a.refresh()
  }
  a.space=hit
@@ -95,6 +100,8 @@ export function act(a,e){
    let msg=a.forage(e);if(msg){a.remove(e);a.notify(msg);a.audio(e.type==='pick'?'good':'spark')}
    return
   }
+  case 'beacon':return a.open('beacon')
+  case 'guardian':return a.open('keeper',{id:e.k,title:e.label})
   case 'event':return a.open('mystery',{e})
   case 'pet':return a.open('pet',{id:e.id})
   case 'npc':return a.open('talk',{id:e.n.id})

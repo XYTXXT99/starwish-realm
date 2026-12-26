@@ -11,7 +11,7 @@ const left=[2,5,10]
 const steps=[91,93,87,76,90,97,94,116,96,85,108,123]
 export function animal(c,id,i,x,y,w,t,dir=1,flash=0,moving=null){
  const pet=id==='pets'
- const airborne=pet?flight[i]:[2,3,9,11].includes(i)
+ const airborne=pet?flight[i]:[2,3,9,11,13,14].includes(i)
  const cycle=pet&&moving&&moving.strideTime>0&&art['gait'+floor(i/3)]
  c.save()
  c.translate(x,y)
@@ -21,7 +21,7 @@ export function animal(c,id,i,x,y,w,t,dir=1,flash=0,moving=null){
  const width=w*(airborne?.37:.41)
  ellipse(c,1,-2,width,width*.24,'#1421343e')
  ellipse(c,0,-2,width*.68,width*.16,airborne?'#09213524':'#201b3539')
- if(flash>.08)c.filter='brightness(2.3)'
+ if(flash>.085)c.filter='brightness(1.29) saturate(.89)'
  if(cycle){
    c.scale(dir,1)
    const pack='gait'+floor(i/3)
@@ -38,7 +38,7 @@ export function animal(c,id,i,x,y,w,t,dir=1,flash=0,moving=null){
      sprite(c,pack,j,0,1-jump,a*s,b*s,[2,3,10].includes(i)?.60:.50)
    }
  }else{
-   c.scale(dir*(pet&&left.includes(i)?-1:1),1)
+   c.scale(dir*(pet?left.includes(i)?-1:1:[6,7,11,12,13,14,15].includes(i)?-1:1),1)
    const [pic,k]=sheet(id,i),[, ,a,b]=cells[pic][k]
    const s=w/max(a,b)
    sprite(c,pic,k,0,1-float,a*s,b*s*(1+.009*sin(t*2.2+i)))

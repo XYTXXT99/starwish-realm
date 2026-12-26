@@ -19,7 +19,7 @@ export function optionsFor(g,n){
 }
 export function occasion(n,e){
  const personal=e.chapter>=0
- const secret=secrets[n.secret],trade=careers[n.job]||careers.学者
+ const secret=secrets[n.secret],trade=Object.hasOwn(careers,n.job)?careers[n.job]:careers.学者
  const act=e.chapter===0?trade:personal?secret:rambles[e.k]
  const final=e.chapter===2,offset=final?5:0
  let story=act[2+offset]

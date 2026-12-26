@@ -4,8 +4,9 @@ import {tales,goals,voices,memories,badges} from './tales.js'
 import * as C from './catalog.js'
 import {bestFood} from './bonds.js'
 
+export const newSky=()=>({rites:[-1,-1,-1,-1],lit:false,fish:0,leader:-1})
 export function create(seed,name,look,talent=0,mode=1,pet=1){
- let g={version:1,seed,name,world:title(seed),look,talent,mode,day:1,time:480,area:0,x:0,y:0,
+ let g={version:1,sky:newSky(),seed,name,world:title(seed),look,talent,mode,day:1,time:480,area:0,x:0,y:0,
    flavor:worldFlavor(seed),npcs:citizens(seed),skills:range(7,()=>0),level:1,xp:0,hp:100,
    bag:{0:420+(talent===2?250:0),1:320,2:10,3:0,5:4,6:2,8:2,9:4,13:3,15:3,18:2},
    gear:[0,1,2,3],equip:[0,3,-1],spells:[0,2],
@@ -43,6 +44,7 @@ export function stepRng(g,tag){
 export function season(g){return (g.flavor.season+Math.floor((g.day-1)/7))%4}
 export function fair(g){return g.day%7===3||g.day%7===0}
 export function weather(g){
+ if(g.area===4)return 3
  if(g.day===1)return g.flavor.weather
  let r=random(g.seed+'cloud'+g.day)
  return r.of([0,0,0,season(g)===3?4:1,1,2,3])
@@ -62,7 +64,7 @@ export const petLevel=(g,i)=>1+Math.floor(Math.sqrt((g.animals[i]?.love||0)/4))
 export const petBonus=g=>g.pet<0?0:Math.ceil(C.petValues[g.pet]*(.88+petLevel(g,g.pet)*.12))
 export const petName=(g,i)=>g.animals[i]?.nick||C.creatures[i]
 export const maxHP=g=>100+g.level*8+(g.talent===0?25:0)+(C.equipment[g.equip[1]]?.amt||0)+(g.pet===7?petBonus(g):0)+(g.choices[2]===2?35:0)
-export const power=g=>Math.floor((11+g.level*2+skill(g,0)+g.equip.reduce((n,i)=>n+(i<0||C.equipment[i].slot===1?0:C.equipment[i].amt),0)+(g.choices[0]===2?4:0)+([0,8,10,11].includes(g.pet)?petBonus(g):0))*(g.talent===0?1.18:1)*(1+.08*g.party.filter(i=>g.npcs[i].pages?.[2]?.choice===0).length))
+export const power=g=>Math.floor((11+g.level*2+skill(g,0)+g.equip.reduce((n,i)=>n+(i<0||C.equipment[i].slot===1?0:C.equipment[i].amt),0)+(g.choices[0]===2?4:0)+([0,8,10,11].includes(g.pet)?petBonus(g):0))*(g.talent===0?1.18:1)*(g.sky?.leader===1?1.12:1)*(1+.08*g.party.filter(i=>g.npcs[i].pages?.[2]?.choice===0).length))
 export const value=(g,i)=>Number.isInteger(+i)?(g.bag[i]||0):(g.stats[i]||0)
 export const what=i=>C.itemNames[i]||goals[i]
 export function can(g,req){return Object.entries(req).every(([k,n])=>value(g,k)>=n)}
@@ -78,7 +80,7 @@ export const spellOpen=(g,i)=>i<3||g.level>=i*2-3
 export function price(g,i,buy=false){
  const rate=1+(g.flavor.rule===3?.15:0)+skill(g,2)*.016+(g.talent===2?.2:0)+(g.pet===6?petBonus(g)/100:0)
  const mul=random(g.seed+'mkt'+g.day+'-'+i).span(.87,1.21)
- return Math.round(C.prices[i]*mul*(buy?2.12:Math.min(rate,1.86)))
+ return Math.round(C.prices[i]*mul*(buy?2.12:Math.min(rate,1.86)*(g.sky?.leader===2?1.15:1)))
 }
 export function trade(g,i,qty,buy){
  if(!C.prices[i]||qty<1)return
@@ -109,7 +111,7 @@ export function plant(g,id,i){
 export function reap(g,id){
  const crop=g.plot[id]
  if(!crop||crop.when>g.day)return
- const n=2+(g.flavor.rule===0)+(g.talent===1)+(g.choices[1]===0)
+ const n=2+(g.sky?.leader===2)+(g.flavor.rule===0)+(g.talent===1)+(g.choices[1]===0)
    +(stepRng(g,'reap')()<skill(g,1)*.017+(g.pet===1?petBonus(g)/100:0))
  g.plot[id]=null;tick(g,'harvest',n);train(g,1,2)
  return '收获 '+getRewards(g,{[crop.i]:n,1:12})
@@ -158,6 +160,7 @@ export function nextDay(g){
   let pet=g.chick.id;g.chick=null
   adopt(g,pet);g.dayMail.push('孵化成功 · '+C.creatures[pet]);record(g,'蛋里钻出了一只'+C.creatures[pet]+'！')
  }
+ if(g.sky?.leader===0){give(g,{2:1});g.dayMail.push('星邮 · 祈愿券 ×1')}
  if(g.choices[0]===0){give(g,{0:90});g.dayMail.push('渡船收入 90 金币')}
  if(g.choices[0]===1){give(g,{8:2});g.dayMail.push('月藤开花 · 月光花 ×2')}
  if(fair(g))g.dayMail.push(C.seasonsFair[season(g)]+'开始了，去钟楼看看吧！')

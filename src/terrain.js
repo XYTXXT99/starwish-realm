@@ -1,5 +1,6 @@
 import {random,dist,clamp,range} from './random.js'
 import {buildings,beastNames,areas,itemNames,creatures} from './catalog.js'
+import {archipelago} from './islands.js'
 import {season} from './model.js'
 export const size=30,cols=96,rows=72,W=cols*size,H=rows*size
 const cell=(x,y)=>Math.floor(y/size)*cols+Math.floor(x/size)
@@ -7,7 +8,7 @@ const center=i=>({x:i%cols*size+size/2,y:Math.floor(i/cols)*size+size/2})
 const near=[1,-1,cols,-cols,cols-1,cols+1,-cols-1,-cols+1]
 export function waterline(world,x){
  const {area,phase}=world
- if(area===3)return H+250
+ if(area>=3)return H+250
  return (area===0?1770:area===1?1740:1440)+Math.sin(x*.005+phase)*53+Math.cos(x*.008-phase)*28
 }
 export function dry(w,x,y){
@@ -63,6 +64,7 @@ export function buildWorld(g,area=g.area){
  const r=random(key),climate=season(g)
  const w={key,area,objects:[],actors:[],foes:[],roads:[],block:new Uint8Array(rows*cols),
    phase:r()*6.28,bridge:town?1455:r.n(42)*30+720,start:town?{x:1455,y:1095}:{x:450,y:1035}}
+ if(area===4)return archipelago(w,g,rows,cols,size)
  const centerPoint=town?{x:1455,y:1095}:{x:1440,y:965}
  let oid=0
  for(let i=0;i<rows*cols;i++){
@@ -234,7 +236,7 @@ export function buildWorld(g,area=g.area){
  for(let en of w.foes){
    let boss=en.k>=8
    let lv=(area===3?4+g.dungeon:area)+(boss?2:0)
-   Object.assign(en,{at:{x:en.x,y:en.y},origin:{x:en.x,y:en.y},lv,hp:Math.round((boss?170:29)*(1+.19*lv)),timer:0,calm:0,slow:0,flash:0})
+   Object.assign(en,{at:{x:en.x,y:en.y},origin:{x:en.x,y:en.y},lv,hp:Math.round((boss?234*[.85,1,1.3][g.mode]:29)*(1+.19*lv)),timer:0,calm:0,slow:0,flash:0})
    en.max=en.hp
  }
  const grass=random(key+'petals')

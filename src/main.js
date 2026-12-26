@@ -8,6 +8,7 @@ import {tales} from './tales.js'
 import {chime,soundInit,harp} from './sound.js'
 import {paint,layoutCamera,drawMap} from './paint.js'
 import {tracked,progress,guide} from './guide.js'
+import * as Sky from './sky.js'
 import * as O from './outings.js'
 import {postcard} from './postcard.js'
 import {unread} from './letters.js'
@@ -20,11 +21,11 @@ import * as C from './catalog.js'
 import * as V from './sanctuary.js'
 import * as I from './interiors.js'
 
-const screens={...S,...L,...R,...E,...V,...I,...O,guide,postcard,slots:S.archive}
-const titles={
+const screens={keeper:Sky.keeper,pairs:Sky.pairs,beacon:Sky.beacon,...S,...L,...R,...E,...V,...I,...O,guide,postcard,slots:S.archive}
+const titles={keeper:'守护者',pairs:'归巢 · 寻找倒影',beacon:'归航灯塔',
  guide:'行动指南',postcard:'旅行纪念画',invitations:'选择去处',album:'信件与回忆',outing:'一起出游',keepsake:'共同回忆',share:'分享世界',kitchen:'今日订单',garden:'玻璃花房',inside:'风铃镇',starmill:'星阵',away:'外出寻宝',kindred:'幻兽心愿',menu:'旅行菜单',creation:'新的旅程',settings:'游戏设置',slots:'旅行存档',bag:'行囊',help:'旅行指南',journal:'星愿手记',map:'世界地图',house:'星落小屋',character:'旅人档案',craft:'工坊',shop:'风铃集市',farm:'晨露农田',rest:'休息',clock:'节日钟楼',wish:'星辉祈愿',summon:'',results:'祈愿结果',records:'祈愿记录',pool:'心愿与兑换',odds:'祈愿规则',pets:'幻兽',pet:'幻兽图鉴',nickname:'为幻兽取名',gift:'心意',talk:'相遇',profile:'居民档案',people:'结伴同行',job:'委托',message:'旅途',trade:'交易',fBuy:'购买家具',decide:'星图抉择',fish:'垂钓',mystery:'未寄出的信',wild:'林间相遇',gateway:'旅行',ending:'归处',awards:'星辉成就',harp:'竖琴',promise:'星光誓言',dress:'换装'
 }
-const wide='postcard outing inside map wish house creation people pets pool profile pet talk results menu'.split(' ')
+const wide='keeper postcard outing inside map wish house creation people pets pool profile pet talk results menu'.split(' ')
 const compact='guide keepsake share garden starmill kindred settings rest slots message decide odds job gateway mystery trade fBuy wild nickname fish harp promise clock'.split(' ')
 const keys={b:'bag',p:'character',l:'journal',m:'map',c:'people',t:'pets',r:'wish',h:'house',k:'craft'}
 const canvas=$('#game'),overlay=$('#overlay'),hud=$('#hud')
@@ -61,7 +62,7 @@ export class Game{
  }
  toggleSound(){
   const c=this.config
-  if(c.music){this.lastSound=[c.music,c.se];c.music=c.se=0}
+  if(c.music||c.se){this.lastSound=[c.music,c.se];c.music=c.se=0}
   else [c.music,c.se]=this.lastSound||[.38,.55]
   this.updateSettings();this.title()
  }
@@ -216,7 +217,7 @@ export class Game{
   overlay.className='screen-'+key
   if(['talk','profile','character','dress','creation','outing'].includes(key)){
     const room=this.stack.findLast(p=>p.key==='inside')
-    const bg=data.background||room&&I.roomScene(room.data.id)||(this.g?.time>=1080&&this.g.area!==3?'night':['village','forest','beach','vault'][this.g?.area??0])
+    const bg=data.background||room&&I.roomScene(room.data.id)||(this.g?.time>=1080&&this.g.area!==3?'night':['village','forest','beach','vault','clouds'][this.g?.area??0])
     overlay.style.setProperty('--view','url("'+backdrop(bg)+'")')
   }else overlay.style.removeProperty('--view')
   u.install(overlay,`<article class="window ${wide.includes(key)?'wide':compact.includes(key)?'compact':''} ${silent?'flat':''}" role="dialog" aria-modal="true" aria-label="${name}">${head}<div class="content">${content}</div></article>`,this)
@@ -239,11 +240,20 @@ export class Game{
     $('.profile').title=g.hp+' / '+maxHP(g)+' · 角色信息'
     $('#sky').innerHTML=icon(weather(g)===1?'rain':g.time>=1080?'moon':'sun',23)
     $('#when').textContent=C.seasons[season(g)]+' · 第'+g.day+'日　'+timeText(g.time)
-    const goal=tracked(g)
-    $('#outlineTitle').textContent=goal?'跟踪 · '+progress(g,goal.need):g.story<6?'星图　'+(g.story+1)+' / 6':g.orders.length+' 份委托'
-    $('#outline').textContent=goal?.title||tales[g.flavor.event[g.story]]?.title||'自由旅程'
+    const goal=tracked(g),epilogue=g.ending&&!g.sky.lit
+    $('#outlineTitle').textContent=goal?'跟踪 · '+progress(g,goal.need):g.story<6?'星图　'+(g.story+1)+' / 6':epilogue?'灯火　'+Sky.countLights(g)+' / 4':g.orders.length+' 份委托'
+    $('#outline').textContent=goal?.title||tales[g.flavor.event[g.story]]?.title||(epilogue?'风栖群岛':'自由旅程')
+    const boss=v.boss,bar=$('#duel')
+    bar.hidden=!boss
+    if(boss){
+      bar.querySelector('b').textContent=boss.label+'　·　'+(boss.hp*2<=boss.max?'二阶段':'Lv.'+boss.lv)
+      bar.querySelector('span').textContent=boss.hp+' / '+boss.max
+      bar.querySelector('.bossMeter i').style.width=(100*boss.hp/boss.max)+'%'
+      bar.querySelector('small').textContent=boss.warn?boss.warn.name+'　·　'+boss.warn.hint:'观察对手，准备闪避'
+      bar.classList.toggle('danger',!!boss.warn)
+    }
     $('#potion').textContent=g.bag[18]||0
-    $('#fight').classList.toggle('hide',g.area===0)
+    $('#fight').classList.toggle('hide',g.area===0||g.area===4&&!v.w.foes.length)
     $('#context').hidden=!v.near
     if(v.near)$('#context span').textContent=v.near.label
     for(let [i,k] of ['attack','one','two','dodge'].entries()){
@@ -251,6 +261,8 @@ export class Game{
      if(el)el.textContent=v.cd[i]>.1?v.cd[i].toFixed(1):''
     }
   }
+  const warning=v.boss?.warn
+  if(warning)$('#duel .windup i').style.width=(100*(1-warning.left/warning.time))+'%'
   if(force||!this.lastMap||now-this.lastMap>550){this.lastMap=now;drawMap($('#mini'),v,true)}
  }
  context(){return {notify:m=>this.notify(m),act:e=>this.act(e),sound:k=>this.audio(k),dawn:()=>this.dawn(),fainted:()=>{this.g.hp=maxHP(this.g);this.travel(0);this.open('message',{title:'在风铃镇醒来',message:'巡林人把你送回了镇上，行囊里的东西完好无损。可以在设置里调低战斗难度。'})}}}
@@ -260,6 +272,7 @@ export class Game{
  }
  travel(i){
   const {g}=this
+  if(i===4&&!g.ending){this.notify('点亮六章星图后，云海航路就会开放');return}
   let fresh=!g.visited.includes(i)
   this.v=P.scene(g,this.context(),i)
   soundInit(this.config,i)
@@ -307,6 +320,10 @@ export class Game{
      input.hit=has('j')||this.held;input.run=has('shift')
      if(this.config.assist&&P.nearestEnemy(this.v,P.rangeOf(this.v)))input.hit=true
      P.update(this.v,dt,input)
+     if(this.v?.victory!=null&&this.g.area===4){
+       const i=this.v.victory;this.v.victory=null
+       Sky.afterTrial(this,i,Sky.grant(this.g,i,true))
+     }
      if(!this.panel&&this.v){
       if(!this.config.low||!this.lastDraw||now-this.lastDraw>=32){paint(canvas,this.v,this.config);this.lastDraw=now}
       this.syncHud()

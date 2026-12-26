@@ -1,7 +1,7 @@
 import {cells} from './cells.js'
 export const art={}
 export {cells}
-export const sheet=(id,i)=>id==='pets'||id==='monsters'?['wild'+((id==='pets'?0:2)+Math.floor(i/6)),i%6]:[id,i]
+export const sheet=(id,i)=>id==='monsters'&&i>=12?['sentinels',i-12]:id==='pets'||id==='monsters'?['wild'+((id==='pets'?0:2)+Math.floor(i/6)),i%6]:[id,i]
 export const url=f=>globalThis.STAR_EMBED?.[f]||f
 export const path=n=>url('assets/'+n+'.webp')
 const pending=new Map(),failed=new Map(),largeCache=[]
@@ -35,7 +35,7 @@ export function highDetail(k){
 }
 export async function loadArt(progress,creatorReady){
  const first=['faces','items','wild0','wild1','garden','tools','relics']
- const later=[...Object.keys(cells),'field','paving','earth'].filter(k=>!first.includes(k)&&!k.startsWith('walk'))
+ const later=[...Object.keys(cells),'field','paving','earth','skies','mesa','skybridge'].filter(k=>!first.includes(k)&&!k.startsWith('walk'))
  let n=0
  const count=first.length+later.length
  async function group(list){
