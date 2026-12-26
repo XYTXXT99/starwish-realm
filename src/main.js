@@ -1,4 +1,4 @@
-import {loadArt} from './art.js'
+import {loadArt,path as backdrop} from './art.js'
 import {create,forage,maxHP,nextDay,pay,weather,season,needXP,record} from './model.js'
 import {appearance} from './people.js'
 import {seed,code,clamp,range,random} from './random.js'
@@ -193,6 +193,11 @@ export class Game{
   const head=hidden?'':`<header>${this.stack.length>1?u.ico('prev',()=>this.back(),'返回','light'):icon('star',19)}<h2>${name}</h2><div class="rule"></div>${u.ico('cross',()=>this.close(),'关闭','close')}</header>`
   overlay.hidden=false;document.activeElement?.blur();hud.inert=true;hud.setAttribute('aria-hidden','true');$('#title').inert=true;$('#title').setAttribute('aria-hidden','true')
   overlay.className='screen-'+key
+  if(['talk','profile','character','dress','creation','outing'].includes(key)){
+    const room=this.stack.findLast(p=>p.key==='inside')
+    const bg=data.background||room&&I.roomScene(room.data.id)||(this.g?.time>=1080&&this.g.area!==3?'night':['village','forest','beach','vault'][this.g?.area??0])
+    overlay.style.setProperty('--view','url("'+backdrop(bg)+'")')
+  }else overlay.style.removeProperty('--view')
   u.install(overlay,`<article class="window ${wide.includes(key)?'wide':compact.includes(key)?'compact':''} ${silent?'flat':''}" role="dialog" aria-modal="true" aria-label="${name}">${head}<div class="content">${content}</div></article>`,this)
   if(scroll)$('.content').scrollTop=scroll
   overlay.querySelector('button:not(.round):not(:disabled)')?.focus({preventScroll:true,focusVisible:false})

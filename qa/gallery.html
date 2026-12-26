@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="UTF-8"><base href="../"><style>*{margin:0}body{background:linear-gradient(135deg,#a7e2ea,#fbe7c2);display:grid;grid-template-columns:repeat(6,1fr)}canvas{width:100%;display:block;border-bottom:1px solid white}</style></head>
+<!doctype html><html><head><meta charset="UTF-8"><base href="../"><link rel="icon" href="./icon.svg"><style>*{margin:0}body{background:linear-gradient(135deg,#a7e2ea,#fbe7c2);display:grid;grid-template-columns:repeat(6,1fr)}canvas{width:100%;display:block;border-bottom:1px solid white}</style></head>
 <body><script type="module">
 import {citizens} from './src/people.js'
 import {loadArt} from './src/art.js'
@@ -17,7 +17,9 @@ for(let [i,n] of citizens(seed).slice(0,18).entries()){
   n.look.face=series*18+i;n.look.male=n.look.face%2
   cv.width=480;cv.height=430
  }
- portrait(cv,n.look,0)
+ const mode=new URLSearchParams(location.search).get('pose')
+ const period=3.9+n.look.feature%4*.35
+ portrait(cv,n.look,mode==='blink'?.20+period*12-n.look.face*.367:mode==='talk'?1:0,{speaking:mode==='talk',smile:mode==='talk'})
  if(series>=0){
   const c=cv.getContext('2d')
   c.translate(69,412)

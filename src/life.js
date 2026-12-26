@@ -193,6 +193,6 @@ export function map(a,u,d){
  ${note('点图寻路 · 蓝色是你，绿色是居民，红色是敌人。')}</section><section><small>快速传送</small>
  ${grid(C.areas,([name,t,id,k],i)=>btn(picture(id,k,38)+col(name,g.area===i?'你在这里':g.visited.includes(i)?'已探索':'初访 +100 星钻'),()=>a.travel(i),'choice '+(g.area===i?'selected':'')),'two')}
  ${heading(C.areas[g.area][0]+' · 导航')}
- ${grid(targets.map(o=>[o.label,o]).concat(v.w.foes.filter(e=>e.k>=8).map(e=>[e.label,e])),([n,e])=>btn(n,()=>{a.close();navigate(v,e,e.type==='enemy'?null:e)},'light'),'three')}
+ ${grid(targets.map(o=>[o.label,o]).concat(v.w.foes.filter(e=>e.k>=8).map(e=>[e.label,e])),([n,e])=>btn(n,()=>{a.close();navigate(v,e,e)},'light'),'three')}
  </section></div>`
 }

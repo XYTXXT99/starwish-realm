@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8"><base href="../"><title>星愿大陆 · 幻兽动作检查</title>
+<link rel="icon" href="./icon.svg">
+<style>
+body{background:#172f36;color:#fff1c5;display:grid;place-items:center;min-height:100vh;margin:0}
+canvas{width:min(1100px,100%);height:auto}
+</style></head>
+<body><canvas id="atlas" width="2176" height="1440"></canvas>
+<script type="module">
+import {loadArt} from './src/art.js'
+import {animal} from './src/fauna.js'
+import {creatures} from './src/catalog.js'
+const cv=document.querySelector('#atlas'),c=cv.getContext('2d')
+c.scale(2,2)
+await loadArt()
+const sizes=[91,93,87,76,90,97,94,116,96,85,108,123]
+function paint(t){
+ for(let i=0;i<12;i++){
+  const hostX=i%2*544,hostY=Math.floor(i/2)*120
+  c.fillStyle=(Math.floor(i/2)+i)%2?'#80a6a3':'#69958e'
+  c.fillRect(hostX,hostY,544,120)
+  c.fillStyle='#fffce3';c.font='14px "Microsoft YaHei"'
+  c.fillText(creatures[i],hostX+11,hostY+63)
+  for(let j=0;j<4;j++){
+   const n=t+j*.25
+   animal(c,'pets',i,hostX+122+j*119,hostY+106,68,t+(j+.01)/6/([5,11].includes(i)?1.19:1.98),1,0,{step:(n+.01)*sizes[i]/15,strideTime:1})
+  }
+ }
+}
+const live=!location.search
+function run(){paint(performance.now()/420);requestAnimationFrame(run)}
+if(live)run()
+else paint(0)
+window.ready=true
+</script></body></html>

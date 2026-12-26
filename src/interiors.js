@@ -36,6 +36,7 @@ const focus=[
 const targets=[['木匠'],['旅店主','酿酒师'],['药草师','见习魔女'],['骑士长','佣兵','龙骑士'],['铁匠','机械师'],['香料商','花艺师'],['钟表匠','占星师'],['面包师'],['园艺师'],[],['吟游诗人','守灯人'],['渔人','航海家']]
 const puzzles={2:'月瓶星阵',4:'淬火星阵',6:'校准星盘',10:'晨光星阵'}
 const serviceData={potions:['shop',{potion:true}],stall:['shop',{tab:3}],forge:['craft',{tab:1}],jobs:['journal',{tab:1}],character:['character',{tab:1}]}
+export const roomScene=i=>rooms[i]?.[0]
 export function inside(a,u,d){
  const {g}=a,{btn}=u,id=d.id
  const [key,caption,secret,story]=rooms[id]

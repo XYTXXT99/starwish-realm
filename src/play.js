@@ -17,14 +17,21 @@ export function scene(g,context,area=g.area,point=null){
   friends:[],effects:[],bullets:[],floats:[],near:null,aim:null,destination:null,path:[],cd:[0,0,0,0],
   camera:{...at},running:true,t:0,hover:null,paused:false,hunt:0,combat:0,fade:0,trauma:0
  }
+ v.trail=[{...at}]
  syncTeam(v)
  return v
 }
 export function syncTeam(v){
  const {g,w,hero:p}=v
- locateResidents(w,g)
+ const old=v.friends
+ const changed=g.party.length!==old.filter(e=>e.type==='ally').length||g.party.some(i=>!old.some(e=>e.type==='ally'&&e.id===i))
+ if(changed||!w.actors.length||v.roster!==g.partners.length)locateResidents(w,g)
+ v.roster=g.partners.length
  v.friends=[...g.party.map((i,j)=>({type:'ally',id:i,n:g.npcs[i],x:p.x-39-j*40,y:p.y+15,dir:1,wait:1.25+j})),
- ...(g.pet<0?[]:[{type:'pet',id:g.pet,x:p.x+39,y:p.y+20,dir:-1}])]
+ ...(g.pet<0?[]:[{type:'pet',id:g.pet,x:p.x+45,y:p.y+22,dir:-1}])].map(k=>{
+   const current=old.find(o=>o.type===k.type&&o.id===k.id)
+   return current||{...k,step:0,strideTime:0,...nearest(w,k)}
+ })
 }
 export function interactables(v){
  return [...v.w.actors,...v.w.objects.filter(o=>o.label)]
@@ -40,6 +47,7 @@ export function nearestObject(v){
 }
 export function clearPath(v){v.path=[];v.destination=null;v.aim=null}
 export function navigate(v,to,obj=null){
+ if(obj?.type==='enemy')v.hunt=obj.id
  let p=obj?.type==='enemy'?obj:obj?.at||to
  v.destination=nearest(v.w,p)
  v.path=route(v.w,v.hero,v.destination,obj?32:9)
@@ -229,14 +237,39 @@ function updateFoes(v,dt){
 }
 function follow(v,dt){
  const {g,w,hero:p}=v
+ // Follow actual footprints around doors and tree trunks. Space the party by
+ // distance travelled, so stopping or changing frame rate cannot reorder it.
+ const trail=v.trail
+ if(dist(trail[0],p)>=8)trail.unshift({x:p.x,y:p.y})
+ if(trail.length>40)trail.length=40
  v.friends.forEach((a,i)=>{
   const d=dist(a,p)
   a.moving=false
-  if(d>340){a.x=p.x-26;a.y=p.y+20}
-  else if(d>66+i*37){
-    let an=stepAngle(a,p),step=Math.min(d-60,(120+d)*dt)
-    a.x+=cos(an)*step;a.y+=sin(an)*step;a.moving=true
-    a.dir=cos(an)>0?1:-1;a.step=(a.step||0)+step/15
+  a.strideTime=Math.max(0,(a.strideTime||0)-dt)
+  const gap=62+i*59
+  let target=trail[0],length=dist(p,target)
+  for(let j=1;j<trail.length&&length<gap;j++){
+    const size=dist(trail[j-1],trail[j]),amount=Math.min(1,(gap-length)/Math.max(.01,size))
+    target={x:lerp(trail[j-1].x,trail[j].x,amount),y:lerp(trail[j-1].y,trail[j].y,amount)}
+    length+=size
+  }
+  if(length>=gap-3){
+    if(dist(target,p)<42||v.friends.slice(0,i).some(b=>dist(b,target)<35)){
+      const angle=stepAngle(p,target)+(i%2?-1:1)*1.48
+      target=nearest(w,{x:p.x+cos(angle)*gap,y:p.y+sin(angle)*gap})
+    }
+    let distance=dist(a,target)
+    if(distance>365){Object.assign(a,nearest(w,target))}
+    else if(distance>3.5){
+      const before={x:a.x,y:a.y},an=stepAngle(a,target),step=Math.min(distance,dt*(224+distance*2))
+      if(Math.abs(cos(an))>.145)a.dir=cos(an)>0?1:-1
+      moved(w,a,cos(an)*step,sin(an)*step)
+      const covered=dist(a,before)
+      if(covered>.01){
+        a.moving=true;a.strideTime=.14;a.step+=covered/15
+        a.stuck=0
+      }else if((a.stuck=(a.stuck||0)+dt)>.22){Object.assign(a,nearest(w,target));a.stuck=0}
+    }else if(Math.abs(p.x-a.x)>8)a.dir=p.x>a.x?1:-1
   }
   if(a.type==='pet'&&g.animals[a.id].heart&&v.combat>0&&!(v.petWait>0)){
     let foe=nearestEnemy(v,362),s=spirits[a.id],ability=s[5]

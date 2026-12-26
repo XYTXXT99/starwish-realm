@@ -133,10 +133,13 @@ export function buildWorld(g,area=g.area){
   path({x:2010,y:615},{x:2010,y:1102},82)
   path({x:713,y:1103},{x:700,y:1545},77)
   path({x:2167,y:1103},{x:2165,y:1545},75)
+  // Story decorations are placed after the stable reward/obstacle pass.
+  w.decorate=()=>{
   if(g.choices[1]===0)add('prop',941,935,'trees',3,148)
   if(g.choices[1]===1)add('prop',1455,777,'trees',2,215)
   if(g.choices[2]===0)add('prop',2080,1160,'garden',6,112)
   if(g.choices[3]===2)add('prop',1260,910,'garden',2,125)
+  }
  }else{
   const bossKind=area===1?8:area===2?11:g.dungeon%2?9:10
   const points=[w.start,{x:890,y:655+r.n(410)},{x:1430,y:1060-r.n(545)},{x:1900,y:690+r.n(415)},{x:2355,y:813}]
@@ -168,7 +171,7 @@ export function buildWorld(g,area=g.area){
   return Math.hypot(x-p.a.x-t*dx,y-p.a.y-t*dy)<p.width*.58+more
  })
  function crowded(p,d){
-   return dist(p,w.start)<125||w.objects.some(o=>o.type!=='frill'&&dist(p,o)<o.width*.53+d+18)
+   return dist(p,w.start)<125||w.foes.some(e=>dist(p,e)<e.width*.62+d+18)||w.objects.some(o=>o.type!=='frill'&&dist(p,o)<o.width*.53+d+18)
  }
  function spot(width,road,minx=190){
   for(let j=0;j<130;j++){
@@ -202,8 +205,8 @@ export function buildWorld(g,area=g.area){
    const goods=pool[j%pool.length],type=j<(town?3:6)?'chest':'pick'
    let p=spot(64,true)
    if(!p)continue
-   const appearance={5:['relics',9],6:['trees',6],7:['trees',7],8:['trees',9],9:['trees',4],10:['trees',8],29:['garden',4],11:['items',11],25:['food',5]}
-   const [pic,k]=type==='chest'?['relics',8]:appearance[goods]
+   const appearance={5:town?['relics',9]:['forage',j%2?11:0],6:['trees',6],7:['trees',7],8:['forage',10],9:['trees',4],10:cave?['forage',6]:['trees',8],29:['garden',4],11:['forage',3],25:['food',5]}
+   const [pic,k]=type==='chest'?(town?['relics',8]:['forage',[8,8,7,9][area]]):appearance[goods]
    add(type,p.x,p.y,pic,k,type==='chest'?68:goods===8||goods===10?58:72,type==='chest'?'宝箱':itemNames[goods],{goods})
  }
  for(let j=0;j<(town?2:3);j++){
@@ -225,6 +228,7 @@ export function buildWorld(g,area=g.area){
     if(p)add('wild',p.x,p.y,'pets',k,64,creatures[k],{goods:1})
   }
  }
+ w.decorate?.()
  w.objects=w.objects.filter(o=>!g.pickups[o.id])
  w.foes=w.foes.filter(o=>!g.enemies[o.id])
  for(let en of w.foes){
@@ -238,8 +242,13 @@ export function buildWorld(g,area=g.area){
   let x=grass.n(W),y=grass.n(H)
   if(!walkable(w,x,y)||inRoad(x,y,4)||!dry(w,x,y))continue
   if(town&&x>725&&x<1160&&y>1215&&y<1485)continue
-  let k=grass.of(cave?[7,15,6]:[11,11,5,9,10,11,6])
-  add('frill',x,y,k<12?'trees':'garden',k,grass.span(16,53))
+  if(cave||coast||!town&&grass()<.37){
+   let k=grass.of(cave?[5,6,6,6,5]:coast?[2,2,4,4,4]:[1,11,10])
+   add('frill',x,y,'forage',k,k===5?grass.span(37,95):grass.span(18,46))
+  }else{
+   let k=grass.of([11,11,5,9,10,11,6])
+   add('frill',x,y,k<12?'trees':'garden',k,grass.span(16,53))
+  }
  }
  for(let a of w.objects)if(a.type==='prop'&&a.pic==='trees'&&a.k<4&&climate===3&&grass()<.6){a.pic='garden';a.k=14}
  locateResidents(w,g)

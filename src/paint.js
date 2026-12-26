@@ -1,6 +1,7 @@
 import {random,range,clamp,dist,lerp} from './random.js'
 import {art,cells,sheet,surface,sprite,gradient,radial,glow,star,ellipse,stroke} from './art.js'
 import {W,H,waterline} from './terrain.js'
+import {animal} from './fauna.js'
 import {actor} from './figures.js'
 import {weather,season,maxHP} from './model.js'
 import {itemNames} from './catalog.js'
@@ -27,14 +28,64 @@ function occlusion(pic,k){
  profiles.set(key,cv)
  return cv
 }
+// Mirror the outer edges of a tile without a seam between differing brush strokes.
+const materials=new Map()
+function texture(c,id,size){
+ const key=id+'-'+size
+ let tex=materials.get(key)
+ if(!tex){
+  tex=surface(size*2)
+  const ctx=tex.getContext('2d'),im=art.earth,S=im.width/2
+  for(let x of [1,-1])for(let y of [1,-1]){
+   ctx.setTransform(x,0,0,y,x<0?2*size:0,y<0?2*size:0)
+   ctx.drawImage(im,id%2*S+4,Math.floor(id/2)*S+4,S-8,S-8,0,0,size,size)
+  }
+  materials.set(key,tex)
+ }
+ return c.createPattern(tex,'repeat')
+}
+// Woodland trails taper and lose their outline in loose soil. Their noisy
+// shoulders use a separate stream, independent of the world and its rewards.
+function trail(c,w,paths,area){
+ const rng=random(w.key+'-trail')
+ const colors=[[],['#b09165','#a58657','#c9ad81','#80613e'],['#eecc9a','#e4b784','#d7b480','#f1d598'],['#777398','#4f4c70','#7875a0','#a09dc7']][area]
+ c.save()
+ for(let {pts,width} of paths){
+  if(width===55)continue
+  c.globalAlpha=area===2?.33:.49
+  c.strokeStyle=area===3?'#252845':colors[1]
+  c.beginPath();c.moveTo(pts[0][0],pts[0][1])
+  for(let [x,y] of pts.slice(1))c.lineTo(x,y)
+  c.lineWidth=width*.87;c.stroke()
+  for(let i=0;i<pts.length;i++){
+   const [x,y]=pts[i],q=pts[i+1]||pts[i-1],t=Math.atan2(q[1]-y,q[0]-x)
+   const hw=width*(.46+sin(i*.5)*.054)
+   for(let n=0;n<52;n++){
+    const d=rng.span(-1,1),along=rng.span(-13,13)
+    const xx=x+sin(t)*d*hw+cos(t)*along,yy=y-cos(t)*d*hw+sin(t)*along
+    const len=rng.span(8,23),tone=rng.of(colors)
+    c.globalAlpha=rng.span(.09,.31)*(1-.57*abs(d))
+    ellipse(c,xx,yy,len,len*rng.span(.38,.68),tone,t+rng.span(-.65,.65))
+   }
+   if(area===3&&i%2===0){
+    c.globalAlpha=.5
+    pebble(c,x,y,31+rng.n(12),20+rng.n(7),rng.span(-.25,.25),rng.of(colors))
+   }
+  }
+ }
+ c.restore()
+}
 function terrain(w,g){
  const tile=surface(W,H),c=tile.getContext('2d',{alpha:false,willReadFrequently:true}),a=w.area,ss=season(g)
  const r=random(w.key+'terrain')
- let grass=surface(646),gc=grass.getContext('2d')
- gc.drawImage(art.field,0,0,646,646)
- c.fillStyle=c.createPattern(grass,'repeat');c.fillRect(0,0,W,H)
+ if(!a){
+   let grass=surface(646)
+   grass.getContext('2d').drawImage(art.field,0,0,646,646)
+   c.fillStyle=c.createPattern(grass,'repeat')
+ }else c.fillStyle=texture(c,[0,1,0,2][a],[0,438,505,554][a])
+ c.fillRect(0,0,W,H)
  let base=['#37705b','#155863','#d4b679','#2c2f48'][a]
- let wash=[.22,.53,.74,.86][a]
+ let wash=[.21,.21,.11,.37][a]
  c.globalAlpha=wash;c.fillStyle=base;c.fillRect(0,0,W,H);c.globalAlpha=1
  if(ss&&a<2){c.fillStyle=['','#599c841a','#d4792f69','#d7eff6ce'][ss];c.fillRect(0,0,W,H)}
  for(let j=0;j<280;j++){
@@ -65,13 +116,14 @@ function terrain(w,g){
  const stones=surface(448,334)
  stones.getContext('2d').drawImage(art.paving,0,0,448,334)
  const paving=c.createPattern(stones,'repeat')
- for(let [grow,cl] of [[30,'#5e473624'],[15,'#65452a33'],[6,a===3?'#403c53':'#a78f5e'],[2,a===0?paving:material[1]]]){
+ if(a)trail(c,w,paths,a)
+ else for(let [grow,cl] of [[30,'#5e473624'],[15,'#65452a33'],[6,a===3?'#403c53':'#a78f5e'],[2,a===0?paving:material[1]]]){
    for(let {pts,width} of paths)stroke(c,pts.flat(),cl,width+grow)
  }
- for(let {pts,width} of paths)for(let [x,y] of pts){
+ for(let {pts,width} of paths)if(!a||width!==55)for(let [x,y] of pts){
    for(let i=0;i<(a===0?8:16);i++){
     let t=r()*TAU,dd=r.span(0,width*.61)
-    ellipse(c,x+cos(t)*dd,y+sin(t)*dd,r.span(1,9),r.span(1,6),r.of(material)+'6d')
+    ellipse(c,x+cos(t)*dd,y+sin(t)*dd,r.span(1,9),r.span(1,6),r.of(material)+(a?'36':'6d'))
    }
  }
  for(let {pts,width} of paths){
@@ -83,7 +135,7 @@ function terrain(w,g){
       let v=j*width*r.span(.52,.63),xx=x-sin(t)*v,yy=y+cos(t)*v
       if(r()<.32)ellipse(c,xx,yy,r.span(2,6),r.span(1,3),r.of(['#ceb88993','#e3c49782','#59753e70']))
     }
-   }else if(r()<.5)pebble(c,x+r.span(-42,42),y+r.span(-31,31),18,11,r.span(-.22,.22),r.of(material))
+   }else if(a!==3&&width!==55&&r()<.18)pebble(c,x+r.span(-42,42),y+r.span(-31,31),18,11,r.span(-.22,.22),r.of(material))
   }
  }
  if(a===0){
@@ -122,6 +174,9 @@ function terrain(w,g){
   }
   sea(-14,'#66553170');sea(-5,'#886745');sea(6,'#65513f');sea(20,'#f9edb9')
   sea(28,gradient(c,0,a===2?1390:1670,0,H,'#9df0d2','#4ac3c1','#247fa7','#26588d'))
+  c.globalAlpha=.6
+  sea(31,texture(c,3,565))
+  c.globalAlpha=1
   for(let i=0;i<1350;i++){
    let x=r.n(W),y=waterline(w,x)+r.span(0,56)
    ellipse(c,x,y,r.span(3,18),r.span(1,5),r.of(['#abc9a98d','#69b39ec7','#c3ffee6b','#fffad9ba','#c0ecd7ae']))
@@ -130,7 +185,7 @@ function terrain(w,g){
     let x=r.n(W)
     if(abs(x-w.bridge)<120)continue
     let y=waterline(w,x)+r.n(20)
-    if(r()<.62)sprite(c,'trees',r.of([6,11,11]),x,y+5,r.span(42,92))
+    if(r()<.62)sprite(c,a===2?'forage':'trees',a===2?r.of([2,4,4]):r.of([6,11,11]),x,y+5,r.span(42,92))
     else if(a===0)ellipse(c,x,y+35,r.span(17,36),r.span(6,17),'#457351af')
   }
   const x=w.bridge,y=waterline(w,x)-60,open=g.choices[0],width=a===0?152:108
@@ -172,20 +227,6 @@ function terrain(w,g){
  w.sorted=objects.filter(o=>o.type!=='frill')
  return tile
 }
-function animal(c,id,i,x,y,w,t,dir=1,flash=0,lift=0){
- c.save();c.translate(x,y)
- ellipse(c,0,-3,w*.43,w*.107,'#30273855')
- const [pic,k]=sheet(id,i)
- const [, ,a,b]=cells[pic][k]
- const float=id==='pets'?[0,4,5,8,11].includes(i):[2,3,9,11].includes(i)
- c.scale(dir,1)
- if(float)c.translate(0,-13-sin(t*2.4+i)*6)
- if(lift){c.translate(0,-lift);c.rotate(.006*lift)}
- if(flash>.08)c.filter='brightness(2.6)'
- const s=w/max(a,b)
- sprite(c,pic,k,0,1,a*s,b*s*(1+.015*sin(t*2.2+i)))
- c.restore()
-}
 function label(c,x,y,txt,npc=false,tag=false){
  c.save()
  c.font=(npc?'600 14px':'600 13px')+' "Microsoft YaHei",sans-serif';c.textAlign='center';c.textBaseline='middle'
@@ -216,7 +257,12 @@ function drawObject(c,v,o,t,near,show){
    }
    return
  }
- if(type==='wild'){animal(c,'pets',k,x,y,b,t);return}
+ if(type==='wild'){
+  animal(c,'pets',k,x,y,b,t)
+  if(near||show)label(c,x,y-b-16,o.label)
+  else star(c,x,y-b-8,6,'#fff5ad')
+  return
+ }
  let h=b*cells[pic][k][3]/cells[pic][k][2]
  if(type==='pick'||type==='chest'||type==='event'||type==='fish'){
   ellipse(c,x,y,b*.4,b*.103,'#24373a5b')
@@ -320,10 +366,7 @@ export function paint(cv,v,settings){
      break
     }
     case 'pet':{
-     const airborne=[0,4,5,8,11].includes(e.id)
-     const lift=airborne||!e.moving?0:abs(sin(e.step))*([1,3,9].includes(e.id)?10:4)
-     const sign=[1,4,7,8].includes(e.id)?1:-1
-     animal(c,'pets',e.id,e.x,e.y,68,t,(e.dir||1)*sign,0,lift)
+     animal(c,'pets',e.id,e.x,e.y,68,t,e.dir||1,0,settings.still?null:e)
      if(g.animals[e.id].heart&&v.petWait>8.3)glow(c,e.x,e.y-28,43,'#ffd6748c')
      break
     }

@@ -77,26 +77,94 @@ function facePart(c,rig,x,y,rx,ry,draw){
  c.save();c.translate(x*2,y*2);c.rotate(rig.a);c.scale(rx,ry)
  draw();c.restore()
 }
-function lid(c,rig,x,y,t,openness,side,male,eyeShade){
- if(openness>.998)return
- let w=rig.r*.292,h=rig.r*(male?.122:.147),b=1-openness
+// Use the light from each cheek and brow ridge to paint a translucent eyelid.
+// Sampling each side independently keeps jewellery, skin tones and rim light intact.
+function lidTexture(rig,x,y,side,male){
+ const eye=side<0?'left':'right'
+ if(rig[eye])return rig[eye]
+ const cv=surface(80,50),ctx=cv.getContext('2d',{willReadFrequently:true})
+ const w=rig.r*(male?.268:.273),h=rig.r*(male?.119:.134)
+ const px=26/w,py=13/h
+ ctx.save()
+ ctx.translate(40,25);ctx.scale(px,py);ctx.rotate(-rig.a)
+ ctx.drawImage(rig.cv,-x*2,-y*2,512,512)
+ ctx.restore()
+ const orig=ctx.getImageData(0,0,80,50).data,layer=ctx.createImageData(80,50),d=layer.data
+ const lum=i=>orig[i]*.26+orig[i+1]*.55+orig[i+2]*.19
+ const sample=(x,y)=>{
+   let group=[]
+   for(let j=y-3;j<=y+3;j++)for(let i=x-8;i<=x+8;i+=2){
+    const k=4*(j*80+clamp(i,0,79))
+    if(orig[k+3]>120)group.push(k)
+   }
+   group.sort((a,b)=>lum(a)-lum(b))
+   const k=group[Math.floor(group.length*.70)]||4*(80*y+x)
+   return [orig[k],orig[k+1],orig[k+2]]
+ }
+ const start=sample(40,42),top=sample(40,10)
+ for(let i=0;i<80;i++){
+  const l=sample(i,41),u=sample(i,10)
+  const dx=(i-40)/26
+  for(let j=0;j<50;j++){
+   const k=(j*80+i)*4,dy=(j-25)/13+side*dx*.115
+   const dist=(dx*.84)**2+((dy+.065)*.81)**2
+   const f=clamp((1.15-dist)*2.62,0,1)
+   if(!f)continue
+   for(let ch=0;ch<3;ch++){
+     const light=lerp(start[ch],l[ch],.5),dark=lerp(top[ch],u[ch],.48)
+     const tone=lerp(light,max(light*.55,dark),.37-.29*dy)
+     const fold=(.076+.061*abs(dx))*Math.exp(-((dy+.58)**2)*6)
+     const shade=.94+.045*(1-dx*dx)-fold-.058*Math.exp(-((dy-.48)**2)*18)
+     d[k+ch]=tone*shade+(ch===0?3:-3)+sin(i*36.83+j*13.655)*1.6
+   }
+   d[k+3]=255*f
+  }
+ }
+ ctx.putImageData(layer,0,0)
+ return rig[eye]={cv,w,h}
+}
+function lid(c,rig,x,y,b,side,male){
+ if(b<=.001)return
+ const {cv,w,h}=lidTexture(rig,x,y,side,male)
  facePart(c,rig,x,y,w,h,()=>{
-   c.globalAlpha=b>.4?1:b*2.5
-   let low=-.92+1.64*b
-   let g=gradient(c,0,-1.36,0,.88,eyeShade+'00',eyeShade,eyeShade,'#8d5146')
-   c.beginPath();c.moveTo(-1.08,0);c.bezierCurveTo(-.45,-1.42,.54,-1.47,1.1,-.12)
-   c.quadraticCurveTo(.07,low*1.97,-1.08,0);c.fillStyle=g;c.fill()
-   c.lineWidth=.15;c.strokeStyle='#3a2326';c.stroke()
-   c.beginPath();c.moveTo(-1,0);c.quadraticCurveTo(.08,low*1.93,1,-.09);c.lineWidth=.23;c.strokeStyle='#251421';c.stroke()
+   // Draw the painted skin down to the moving edge. The lash tapers at both ends.
+   const edge=lerp(-1.03,.61,b)
+   const curve=(extra=0)=>{
+    c.moveTo(-1.13,side*.14+extra)
+    c.quadraticCurveTo(-.03,edge*2+extra,1.13,-side*.14+extra)
+   }
+   c.save()
+   if(b<.96){
+    c.beginPath();curve(.25)
+    c.lineTo(1.65,0);c.lineTo(1.65,-2);c.lineTo(-1.65,-2);c.lineTo(-1.65,0)
+    c.clip()
+   }
+   c.globalAlpha=min(b*2.7,1)
+   c.drawImage(cv,-40/26,-25/13,80/26,50/13)
+   c.restore()
+   c.globalAlpha=min(1,b*3)
+   c.scale(side,1)
+   const thick=male?.205:.275
+   c.fillStyle=male?'#361d22e8':'#301a23f2'
+   c.beginPath()
+   c.moveTo(-.96,.13)
+   c.bezierCurveTo(-.27,edge*1.34,.41,edge*1.32,1.16,-.20)
+   c.bezierCurveTo(.62,edge*1.43+thick,-.05,edge*1.42+thick,-.96,.13)
+   c.fill()
+   if(!male){
+    c.beginPath()
+    c.moveTo(.45,edge*.79);c.quadraticCurveTo(.94,edge*.43,1.22,.005)
+    c.quadraticCurveTo(.87,edge*.68+.12,.45,edge*.79);c.fill()
+   }
  })
 }
 function expression(c,rg,o,t,opts) {
  const {x,y,u,v,m,n,a,r}=rg
  let beat=(t+o.face*.367)%(3.9+o.feature%4*.35)
  const blink=t?clamp((abs(beat-.20)-.022)/.105,0,1):1
- const color=[14,26,31,44,64,72,75,80].includes(o.face)?'#a56449':'#e7b29f'
- lid(c,rg,x,y,t,blink,-1,o.male,color)
- lid(c,rg,u,v,t,blink,1,o.male,color)
+ const closed=1-blink*blink*(3-2*blink)
+ lid(c,rg,x,y,closed,-1,o.male)
+ lid(c,rg,u,v,closed,1,o.male)
  if(t&&blink>.8){
   const dx=(opts.x||0)*1.3+sin(t*.97)*.54,dy=(opts.y||0)*1.05
   for(let [ix,iy] of [[x,y],[u,v]]){
@@ -105,13 +173,13 @@ function expression(c,rg,o,t,opts) {
  }
  if(t&&opts.speaking){
   const open=.18+.82*abs(sin(t*10.8)*cos(t*4.2))
-  facePart(c,rg,m,n,r*.258,r*.09,()=>{
+  facePart(c,rg,m,n,r*.205,r*.058,()=>{
    c.fillStyle='#522634c4'
    c.beginPath();c.moveTo(-1,0);c.quadraticCurveTo(-.05,-open*.47,1,-.05);c.quadraticCurveTo(.04,open*1.43,-1,0);c.fill()
    ellipse(c,0,.04,.57,.16*open,'#f3dfd4c4')
   })
  }
- if(opts.smile)for(let q of [[x,y],[u,v]])ellipse(c,q[0]*2,q[1]*2+34,35,30,radial(c,q[0]*2,q[1]*2+34,35,'#d8534a44','#cd5d5300'))
+ if(opts.smile)for(let q of [[x,y],[u,v]])ellipse(c,q[0]*2,q[1]*2+r*.32,r*.37,r*.28,radial(c,q[0]*2,q[1]*2+r*.32,r*.37,'#df69502c','#cd5d5300'))
 }
 // Head and shoulder transforms are weighted at the base of the neck. Iris and
 // mouth controls stay in local space as the head follows a pointer.
