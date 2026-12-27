@@ -64,7 +64,7 @@ export function map(a,u,d){
    }
    set(null)
    entries.forEach((b,i)=>{
-     b.onpointerenter=()=>set(grouped[i]);b.onpointerleave=()=>set(null)
+     b.onpointerenter=b.onfocus=()=>set(grouped[i]);b.onpointerleave=b.onblur=()=>set(null)
      b.onfocus=()=>{if(b.matches(':focus-visible'))set(grouped[i])}
      b.onblur=()=>set(null)
    })

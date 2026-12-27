@@ -4,6 +4,7 @@ import * as C from './catalog.js'
 import * as M from './model.js'
 import {random,title,range,seed,code} from './random.js'
 import {appearance,species,worldFlavor} from './people.js'
+import {irisNames} from './atelier.js'
 import {race,toneName} from './portrait.js'
 import {drawMap} from './paint.js'
 import {areas} from './catalog.js'
@@ -31,15 +32,16 @@ export function creation(a,u,d){
  const pretty=(i,n)=>String(i+1).padStart(String(n).length,'0')
  const repaint=()=>a.refresh()
  const randCharacter=()=>{d.look=appearance(seed(),o.male);repaint()}
- const cycle=(label,show,fn)=>row('<span>'+label+'</span>',`<div class="counter">${ico('prev',()=>{fn(-1);repaint()},'上一项'+label)}<b>${show}</b>${ico('next',()=>{fn(1);repaint()},'下一项'+label)}</div>`,'cycle')
+ const choose=tab=>()=>a.open('mirror',{tab,target:o})
+ const cycle=(label,show,fn,tab)=>row(btn(label+icon('next',13),choose(tab),'choiceHeading',false,'挑选'+label),`<div class="counter">${ico('prev',()=>{fn(-1);repaint()},'上一项'+label)}${btn(show,choose(tab),'currentTone',false,'展开'+label)}${ico('next',()=>{fn(1);repaint()},'下一项'+label)}</div>`,'cycle')
  const character=()=>{
    let nr=Math.floor(o.face/2)
    return `<label class="field">旅人姓名<input id="playerName" maxlength="10" autocomplete="off" value="${safe(d.name)}" placeholder="请输入名字">${ico('shuffle',()=>{d.name=random(seed()).of('星野 遥 夏川 望舒 晴舟 莉娅 长歌 雾羽 眠月 霁 安珀 芙蕾 宁 川 白榆 云汐'.split(' '));repaint()},'随机起名')}</label>
     ${tabs(['女性','男性'],o.male,k=>{o.male=k;o.face=nr*2+k;repaint()})}
-    ${cycle('容貌',pretty(nr,54)+' / 54',i=>o.face=(o.face+108+i*2)%108)}
-    ${cycle('发色光泽',toneName[o.shade%8],i=>o.shade=(o.shade+i+128)%128)}
-    ${cycle('瞳色','青绿 蔚蓝 靛蓝 紫罗兰 晶紫 玫瑰 朱红 棕红 琥珀 蜂蜜 橄榄 祖母绿'.split(' ')[o.eyes],i=>o.eyes=(o.eyes+i+12)%12)}
-    ${cycle('衣装染色',pretty(Math.floor(o.coat/12),12)+' / 12',i=>o.coat=(o.coat+144+i*12)%144)}
+    ${cycle('容貌',pretty(nr,54)+' / 54',i=>o.face=(o.face+108+i*2)%108,0)}
+    ${cycle('发色光泽',toneName[o.shade%8],i=>o.shade=(o.shade+i+128)%128,1)}
+    ${cycle('瞳色',irisNames[o.eyes],i=>o.eyes=(o.eyes+i+12)%12,2)}
+    ${cycle('衣装染色',pretty(Math.floor(o.coat/12),12)+' / 12',i=>o.coat=(o.coat+144+i*12)%144,3)}
     ${row(btn(icon('shuffle',17)+'随机外观',randCharacter,'light'),btn('选择出身'+icon('arrow',16),()=>{d.step=1;repaint()},'primary'))}`
  }
  const choices=(names,j,on)=>grid(names,([t,s,id,k],i)=>btn(picture(id,k,43)+col(t,s),()=>{on(i);repaint()},'choice '+(j===i?'selected':'')),'single')
@@ -80,6 +82,7 @@ export function hud(a,u){
  <div id="context">${btn(icon('chat',18)+'<span></span>'+keyCap('E'),()=>a.interact(),'primary use')}</div>
  <div id="fight">${touch('fight','hit','普攻','attack','J')+touch('dash','dash','闪避','dodge','Space')+touch(['sun','star','heart','wish','sun','flower'][g.spells[0]],'one',C.combatSpells[g.spells[0]][0],'one','Q')+touch(['sun','star','heart','wish','sun','flower'][g.spells[1]],'two',C.combatSpells[g.spells[1]][0],'two','F')+btn(item(18,27)+'<small id="potion"></small>',()=>a.consume(18),'round heal',false,'治愈药剂 1')}</div>
  <div class="keyGuide">${keyCap('WASD')} 移动　${keyCap('E')} 互动　${keyCap('M')} 地图　${keyCap('Esc')} 菜单</div>
+ <div class="padGuide">${keyCap('A')} 互动　${keyCap('X')} 攻击　${keyCap('B')} 闪避　${keyCap('LB / RB')} 法术　${keyCap('☰')} 菜单</div>
  <div id="saving"></div>`
 }
 export function menu(a,u){
@@ -115,7 +118,7 @@ export function help(a,u,d){
  const i=d.tab||0
  const tips=[
  [['第一次抵达','点地面行走，点人物或建筑自动靠近并互动。迷路时打开地图，可以直接传送。去广场喷泉读第一封信，或点右边的祈愿，使用初始十张券。'],['自由生活','每天大约 8 分钟。打开菜单时世界暂停。农田和摊位在第二天结算，点时间就能休息。每 7 天换季，第 3、7 天为节日。'],['存档与分享','自动保存，三个独立位置。分享世界码可以重现大陆和居民，存档文件则能带走当前进度。']],
- [['电脑','WASD 或方向键移动，Shift 奔跑，E 互动，J 攻击，空格闪避，Q / F 施法，1 使用药剂。滚轮缩放。'],['手机','左下方拖动摇杆，右下方攻击和施法。也可以点目标自动寻路。设置中可切换左右手和开启自动迎击。'],['快捷操作','M 地图 · B 行囊 · P 角色 · C 同行 · T 幻兽 · R 祈愿 · K 制作 · L 手记。按 Esc 返回。']],
+ [['电脑','WASD 或方向键移动，Shift 奔跑，E 互动，J 攻击，空格闪避，Q / F 施法，1 使用药剂。滚轮缩放。'],['键盘菜单','方向键或 Tab 选择按钮，Enter 确认，Esc 返回。'],['标准手柄','左摇杆移动，按住 RT 奔跑。A 互动，B 闪避，X 普攻，Y 行囊，LB / RB 施法。方向键上用药、左地图、下手记、右幻兽。菜单键暂停。菜单中用方向键或摇杆选择，A 确认，B 返回，LB / RB 翻页签，LT / RT 依次选择，X 收竿或抛球。'],['手机','左下方拖动摇杆，右下方攻击和施法。也可以点目标自动寻路。设置中可切换左右手和开启自动迎击。'],['快捷操作','M 地图 · B 行囊 · P 角色 · C 同行 · T 幻兽 · R 祈愿 · K 制作 · L 手记。按 Esc 返回。']],
  [['在野外交战','点选敌人后会持续攻击，移动可取消。留意首领血条下的招式提示，金线充满时攻击落下。红圈和红色长条表示危险区域，空心圆内是安全区。弓和法杖能远程攻击。战败后在镇上醒来，不损失背包。'],['职业与装备','角色页可以切换武器、装备饰品、改变主动法术。战斗、烹饪、经营等会提升各自熟练度。'],['同行与契约','小镇居民好感达到 20 可同行，祈愿伙伴可直接入队，最多两人和一只幻兽。出战幻兽提供被动加成。']],
  [['随心建造','按 H 回家。挑选家具，再点空位摆放。移动时可与另一件家具交换位置。摆满 6 种即可每天喝茶，收集 15 种后茶会还会赠送祈愿券。'],['星图与委托','每个地区事件只能选择一种结局。可以慢慢积累条件，已获得的成就不会因换日丢失。普通委托每天刷新，接下的会保留。'],['信件与回忆','与朋友达到 15 好感后可以在对话中出游。35、60 好感会开启后续章节。次日去同行页的「信件与回忆」收信，回顾往事或保存合影。'],['免费祈愿','只使用游戏内获得的资源，祈愿页可以查看概率、保底和记录。连续抽取按每一抽独立结算。']]
  ]

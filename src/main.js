@@ -1,3 +1,4 @@
+import {InputMode,remember,refocus} from './controls.js'
 import {loadArt,path as backdrop} from './art.js'
 import {create,forage,maxHP,nextDay,pay,weather,season,needXP,record} from './model.js'
 import {appearance} from './people.js'
@@ -25,9 +26,9 @@ import * as I from './interiors.js'
 
 const screens={fieldbook,meadow,meadowPrint,keeper:Sky.keeper,pairs:Sky.pairs,beacon:Sky.beacon,...S,...L,...R,...E,...V,...I,...O,guide,postcard,slots:S.archive}
 const titles={fieldbook:'生灵画册',meadow:'幻兽庭院',meadowPrint:'庭院合影',keeper:'守护者',pairs:'归巢 · 寻找倒影',beacon:'归航灯塔',
- guide:'行动指南',postcard:'旅行纪念画',invitations:'选择去处',album:'信件与回忆',outing:'一起出游',keepsake:'共同回忆',share:'分享世界',kitchen:'今日订单',garden:'玻璃花房',inside:'风铃镇',starmill:'星阵',away:'外出寻宝',kindred:'幻兽心愿',menu:'旅行菜单',creation:'新的旅程',settings:'游戏设置',slots:'旅行存档',bag:'行囊',help:'旅行指南',journal:'星愿手记',map:'世界地图',house:'星落小屋',housePrint:'小屋全家福',character:'旅人档案',craft:'工坊',shop:'风铃集市',farm:'晨露农田',rest:'休息',clock:'节日钟楼',wish:'星辉祈愿',summon:'',results:'祈愿结果',records:'祈愿记录',pool:'心愿与兑换',odds:'祈愿规则',pets:'幻兽',pet:'幻兽图鉴',nickname:'为幻兽取名',gift:'心意',talk:'相遇',profile:'居民档案',people:'结伴同行',job:'委托',message:'旅途',trade:'交易',fBuy:'购买家具',decide:'星图抉择',fish:'垂钓',mystery:'未寄出的信',wild:'林间相遇',gateway:'旅行',ending:'归处',awards:'星辉成就',harp:'竖琴',promise:'星光誓言',dress:'换装'
+ guide:'行动指南',postcard:'旅行纪念画',invitations:'选择去处',album:'信件与回忆',outing:'一起出游',keepsake:'共同回忆',share:'分享世界',kitchen:'今日订单',garden:'玻璃花房',inside:'风铃镇',starmill:'星阵',away:'外出寻宝',kindred:'幻兽心愿',menu:'旅行菜单',creation:'新的旅程',settings:'游戏设置',slots:'旅行存档',bag:'行囊',help:'旅行指南',journal:'星愿手记',map:'世界地图',house:'星落小屋',housePrint:'小屋全家福',character:'旅人档案',craft:'工坊',shop:'风铃集市',farm:'晨露农田',rest:'休息',clock:'节日钟楼',wish:'星辉祈愿',summon:'',results:'祈愿结果',records:'祈愿记录',pool:'心愿与兑换',odds:'祈愿规则',pets:'幻兽',pet:'幻兽图鉴',nickname:'为幻兽取名',gift:'心意',talk:'相遇',profile:'居民档案',people:'结伴同行',job:'委托',message:'旅途',trade:'交易',fBuy:'购买家具',decide:'星图抉择',fish:'垂钓',mystery:'未寄出的信',wild:'林间相遇',gateway:'旅行',ending:'归处',awards:'星辉成就',harp:'竖琴',promise:'星光誓言',mirror:'星辉试衣镜',dress:'换装'
 }
-const wide='fieldbook meadow meadowPrint housePrint keeper postcard outing inside map wish house creation people pets pool profile pet talk results menu'.split(' ')
+const wide='fieldbook meadow meadowPrint housePrint keeper mirror dress postcard outing inside map wish house creation people pets pool profile pet talk results menu'.split(' ')
 const compact='guide keepsake share garden starmill kindred settings rest slots message decide odds job gateway mystery trade fBuy wild nickname fish harp promise clock'.split(' ')
 const keys={b:'bag',p:'character',l:'journal',m:'map',c:'people',t:'pets',r:'wish',h:'house',k:'craft'}
 const canvas=$('#game'),overlay=$('#overlay'),hud=$('#hud')
@@ -79,6 +80,7 @@ export class Game{
   return range(3,id=>({id,g:slots(id)})).filter(s=>s.g).sort((a,b)=>b.g.edited-a.g.edited)[0]
  }
  async init(){
+  this.gameInput=new InputMode(this)
   this.controls()
   document.body.classList.toggle('lefty',this.config.lefty)
   document.body.classList.toggle('still',this.config.still||matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -186,7 +188,8 @@ export class Game{
    this.keys.clear();this.input.hit=false;this.held=false;this.drag=null;this.vector={x:0,y:0}
  }
  open(key,data={}){
-   if(!this.ready&&!(key==='creation'&&this.creatorReady)&&!['slots','settings','help','message'].includes(key))return this.waitForAssets(()=>this.open(key,data))
+   if(!this.ready&&!(['creation','mirror'].includes(key)&&this.creatorReady)&&!['slots','settings','help','message'].includes(key))return this.waitForAssets(()=>this.open(key,data))
+   if(this.panel)remember(this)
    if(this.panel)this.panel.scroll=$('.content')?.scrollTop||0
    if(this.v){P.clearPath(this.v);this.v.hunt=0}
    this.stack.push({key,data})
@@ -197,6 +200,7 @@ export class Game{
  }
  refresh(){
   if(!this.panel)return
+  remember(this)
   this.panel.scroll=$('.content')?.scrollTop||0
   this.render(true)
  }
@@ -208,7 +212,7 @@ export class Game{
  close(){
    this.clearFrame();this.stack=[]
    overlay.hidden=true;overlay.innerHTML='';hud.inert=false;hud.removeAttribute('aria-hidden');$('#title').inert=false;$('#title').removeAttribute('aria-hidden')
-   if(this.v){this.hud();this.store()}
+   if(this.v){this.hud();this.store()}else if(this.gameInput?.active)refocus(this)
  }
  render(silent=false){
   this.clearFrame()
@@ -216,17 +220,17 @@ export class Game{
   const content=screens[key](this,u,data),name=data.title??titles[key]
 
   const hidden=['summon'].includes(key)
-  const head=hidden?'':`<header>${this.stack.length>1?u.ico('prev',()=>this.back(),'返回','light'):icon('star',19)}<h2>${name}</h2><div class="rule"></div>${u.ico('cross',()=>this.close(),'关闭','close')}</header>`
+  const head=hidden?'':`<header>${this.stack.length>1?u.ico('prev',()=>this.back(),'返回','light'):icon('star',19)}<h2>${name}</h2><div class="rule"></div>${u.ico('cross',()=>key==='mirror'?this.back():this.close(),'关闭','close')}</header>`
   overlay.hidden=false;document.activeElement?.blur();hud.inert=true;hud.setAttribute('aria-hidden','true');$('#title').inert=true;$('#title').setAttribute('aria-hidden','true')
   overlay.className='screen-'+key
-  if(['talk','profile','character','dress','creation','outing'].includes(key)){
+  if(['talk','profile','character','dress','mirror','creation','outing'].includes(key)){
     const room=this.stack.findLast(p=>p.key==='inside')
     const bg=data.background||room&&I.roomScene(room.data.id)||(this.g?.time>=1080&&this.g.area!==3?'night':['village','forest','beach','vault','clouds'][this.g?.area??0])
     overlay.style.setProperty('--view','url("'+backdrop(bg)+'")')
   }else overlay.style.removeProperty('--view')
   u.install(overlay,`<article class="window ${wide.includes(key)?'wide':compact.includes(key)?'compact':''} ${silent?'flat':''}" role="dialog" aria-modal="true" aria-label="${name}">${head}<div class="content">${content}</div></article>`,this)
   if(scroll)$('.content').scrollTop=scroll
-  overlay.querySelector('button:not(.round):not(:disabled)')?.focus({preventScroll:true,focusVisible:false})
+  refocus(this)
   if(this.g&&key!=='summon')this.store()
  }
  hud(){
@@ -312,6 +316,7 @@ export class Game{
    let dt=clamp((now-this.lastAt)/1000,0,.05)
    this.lastAt=now
    if(!document.hidden){
+    const pad=this.gameInput.poll(now)
     if(this.panel){
      if(!this.lastFace||now-this.lastFace>33){
        this.lastFace=now;animatePortraits(this,now/1000)
@@ -319,9 +324,10 @@ export class Game{
      this.onFrame?.(now)
     }else if(this.v){
      let {input,keys,vector}=this,has=k=>keys.has(k)
-     input.x=Number(has('d')||has('arrowright'))-Number(has('a')||has('arrowleft'))+vector.x
-     input.y=Number(has('s')||has('arrowdown'))-Number(has('w')||has('arrowup'))+vector.y
-     input.hit=has('j')||this.held;input.run=has('shift')
+     input.x=Number(has('d')||has('arrowright'))-Number(has('a')||has('arrowleft'))+vector.x+pad.x
+     input.y=Number(has('s')||has('arrowdown'))-Number(has('w')||has('arrowup'))+vector.y+pad.y
+     input.hit=has('j')||this.held||pad.hit;input.run=has('shift')||pad.run
+     input.effort=pad.x||pad.y?clamp(Math.hypot(input.x,input.y),.23,1):1
      if(this.config.assist&&P.nearestEnemy(this.v,P.rangeOf(this.v)))input.hit=true
      P.update(this.v,dt,input)
      if(this.v?.victory!=null&&this.g.area===4){
@@ -364,17 +370,9 @@ export class Game{
   window.addEventListener('resize',()=>{if(this.v)paint(canvas,this.v,this.config)})
   window.addEventListener('keydown',e=>{
     const k=e.key.toLowerCase()
-    if(k==='escape'){
-     if(e.repeat)return
-     if(this.panel){if(this.panel.key==='summon')this.jump('results',this.panel.data);else this.back()}
-     else if(this.v)this.open('menu')
-     return
-    }
+    if(this.gameInput.keyboard(e)){e.preventDefault();return}
     if(isField(e)||e.altKey||e.ctrlKey||e.metaKey)return
-    if(this.panel){
-     if(e.code==='Space'&&this.space){e.preventDefault();if(!e.repeat)this.space()}
-     return
-    }
+    if(this.panel)return
     if(!this.v)return
     if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault()
     this.keys.add(k)

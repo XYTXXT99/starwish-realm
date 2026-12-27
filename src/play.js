@@ -394,7 +394,7 @@ export function update(v,dt,input){
  if(p.roll>0){
   p.roll=Math.max(0,p.roll-dt);stride(w,p,cos(p.rollDir),sin(p.rollDir),dt*607)
  }else if(manual){
-  v.hunt=0;clearPath(v);stride(w,p,input.x,input.y,ds*(input.run?1.37:1))
+  v.hunt=0;clearPath(v);stride(w,p,input.x,input.y,ds*(input.run?1.37:1)*(input.effort??1))
  }else if(v.destination){
    const obj=v.aim
    if(obj&&dist(obj.type==='enemy'?obj:obj.at||obj,p)<(obj.type==='enemy'?rangeOf(v)-3:64)){

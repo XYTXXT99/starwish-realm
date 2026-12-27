@@ -55,15 +55,7 @@ export function character(a,u,d){
  },'light',!M.spellOpen(g,i)||g.spells[slot]===i),'slot'),'single')
  return tabs(['旅人','装备','魔法'],tab,i=>{d.tab=i;a.refresh()})+[stats,worn,spells][tab]()
 }
-export function dress(a,u,d){
- const {face,btn,ico,tabs}=u,g=a.g
- const o=d.look??={...g.look}
- let group=Math.floor(o.coat/12)
- return `<div class="sheetHero"><div class="paperFace">${face(o,'big',true)}</div><div class="summary">
- ${heading('衣装染色')}${grid(range(12),i=>btn(''+(i+1),()=>{o.coat=i*12+6;a.refresh()},'choice '+(i===group?'selected':'')),'four')}
- ${heading('发色光泽')+row(ico('prev',()=>{o.shade=(o.shade+127)%128;a.refresh()},'上一发色'),(o.shade+1)+' / 128'+ico('next',()=>{o.shade=(o.shade+1)%128;a.refresh()},'下一发色'))}
- ${actions(btn('确定换装',()=>{g.look=o;a.back()},'primary'))}</div></div>`
-}
+export {mirror,dress} from './atelier.js'
 export function shop(a,u,d){
  const {tabs,btn}=u,g=a.g,i=d.tab||0
  let sell=i===1
