@@ -15,6 +15,7 @@
     "test:festival":"node qa/festival.cjs",
     "test:atelier":"node qa/atelier.cjs",
     "test:controls":"node qa/controls.cjs",
+    "test:voices":"node qa/voices.cjs",
     "test:portable":"node tools/offline.cjs && node qa/portable.cjs",
     "test:poses":"node qa/poses.cjs",
     "test:fieldbook":"node qa/fieldbook.cjs",

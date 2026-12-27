@@ -155,17 +155,17 @@ export function meadow(a,u,d){
  }
  const pat=()=>{
    if(onBusy()||wild)return
-   hearts(s,p);p.hop=.4;p.pose='nuzzle';p.until=s.t+4;d.msg=caress(g,id,false);a.audio('good');a.refresh()
+   hearts(s,p);p.hop=.4;p.pose='nuzzle';p.until=s.t+4;d.msg=caress(g,id,false);a.hear(id);a.refresh()
  }
  const friendship=()=>{
    const text=tea(g,id)
    if(!text)return
-   d.msg=text;p.pose='treat';p.until=s.t+5;hearts(s,p);p.hop=.54;a.audio(g.animals[id]?'rare':'spark');a.refresh()
+   d.msg=text;p.pose='treat';p.until=s.t+5;hearts(s,p);p.hop=.54;a.hear(id,true);a.refresh()
  }
  const guide=()=>a.open('guide',{target:petName(g,id)+'的心意',needs:{[fav]:1}})
  const controls=wild?
-  (fed?btn('明日再来',()=>a.open('rest')):value(g,fav)?btn(item(fav,24)+'款待它',friendship,'primary'):btn('找'+itemNames[fav],guide,'primary')):
-  btn('摸摸',pat)+btn('抛绣球',()=>throwToy(),'primary')+btn('喂食',()=>a.open('gift',{pet:id}))
+  (fed?btn('明日再来',()=>a.open('rest')):value(g,fav)?btn(item(fav,24)+'款待它',friendship,'primary natural'):btn('找'+itemNames[fav],guide,'primary')):
+  btn('摸摸',pat,'natural')+btn('抛绣球',()=>throwToy(),'primary')+btn('喂食',()=>a.open('gift',{pet:id}))
  const status=wild?'客人　信任 '+visits(g,id)+' / '+attention(id):'亲密度 '+g.animals[id].love
  const help=wild?'喜欢'+itemNames[fav]+'。每天可款待一位客人，信任满了就会留下。':'点草地抛球，点伙伴切换。每只每天首次取回亲密度 +3，当日首球还有 40 星钻。'
  u.mount(root=>{
@@ -195,7 +195,7 @@ export function meadow(a,u,d){
      const caught=simulate(s,elapsed,a.config.still)
      if(caught!=null){
         d.msg=rewardCatch(g,caught)
-        a.audio('good');a.refresh()
+        a.hear(caught,true);a.refresh()
         return
      }
      if(s.ball)text.textContent=s.ball.stage==='bring'?'它带着绣球跑回来了！':'绣球飞出去啦！'

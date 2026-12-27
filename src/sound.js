@@ -1,5 +1,75 @@
 import {url} from './art.js'
 let ctx,target,fade,active,volume=0
+const calls=new Map()
+let currentCall,request=0,fxLevel=0
+let fileAudioBlocked=false
+export const audioBlocked=()=>fileAudioBlocked
+const clip=i=>url('assets/call'+i+'.mp3')
+function stopCall(){
+ const playing=currentCall
+ if(!playing)return
+ currentCall=null
+ if(playing.el){playing.el.pause();return}
+ const now=ctx.currentTime
+ playing.gain.gain.cancelScheduledValues(now)
+ playing.gain.gain.setTargetAtTime(0,now,.012)
+ playing.node.stop(now+.08)
+}
+async function callBuffer(i){
+ if(!calls.has(i))calls.set(i,fetch(clip(i)).then(response=>{
+   if(!response.ok)throw Error()
+   return response.arrayBuffer()
+ }).then(bytes=>ctx.decodeAudioData(bytes)).catch(err=>{calls.delete(i);throw err}))
+ return calls.get(i)
+}
+async function mediaCall(i,rate,level){
+ stopCall()
+ const el=new Audio(clip(i))
+ el.volume=level
+ el.playbackRate=rate
+ el.preservesPitch=false
+ currentCall={el,start:performance.now(),id:i}
+ const end=()=>{if(currentCall?.el===el)currentCall=null}
+ el.onended=end
+ try{
+   await el.play()
+   return 'played'
+ }catch{
+   const expired=el!==currentCall?.el
+   if(!expired&&globalThis.STAR_EMBED&&el.error?.code===4)fileAudioBlocked=true
+   end()
+   return expired?'expired':'unavailable'
+ }
+}
+export async function callPet(i,play=false,explicit=false){
+ if(!(fxLevel>0)||document.hidden)return 'quiet'
+ if(!Number.isInteger(i)||i<0||i>=12)return 'unavailable'
+ if(currentCall?.id===i&&performance.now()-currentCall.start<600)return 'busy'
+ const wanted=++request
+ const requested=performance.now(),rate=play?1.05:.99,level=fxLevel*(explicit?.84:.65)
+ if(!ctx)return mediaCall(i,rate,level)
+ try{
+   if(ctx.state==='suspended')await ctx.resume()
+   const samples=await callBuffer(i)
+   if(request!==wanted||document.hidden||fxLevel<=0||!explicit&&performance.now()-requested>2200)return 'expired'
+   stopCall()
+   const node=ctx.createBufferSource(),gain=ctx.createGain(),start=ctx.currentTime
+   node.buffer=samples
+   node.playbackRate.value=rate
+   gain.gain.setValueAtTime(0,start)
+   gain.gain.linearRampToValueAtTime(level,start+.018)
+   gain.gain.setValueAtTime(level,start+2.23/rate)
+   gain.gain.linearRampToValueAtTime(0,start+2.44/rate)
+   node.connect(gain);gain.connect(ctx.destination)
+   node.onended=()=>{
+     if(currentCall?.node===node)currentCall=null
+     node.disconnect();gain.disconnect()
+   }
+   currentCall={node,gain,start:performance.now(),id:i}
+   node.start(start,0,2.47)
+   return 'played'
+ }catch{return 'unavailable'}
+}
 const music=new Map()
 export const score=area=>area===3?'vault':area?'wander':'first-light'
 function channel(name){
@@ -49,6 +119,11 @@ function blend(part){
  fade=setInterval(tick,35)
 }
 export function soundInit(config,area=0){
+ if(fxLevel!==config.se||document.hidden){
+   request++
+   stopCall()
+   fxLevel=config.se
+ }
  try{
   if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)()
   if(!document.hidden&&ctx.state==='suspended')ctx.resume().catch(()=>{})
@@ -68,7 +143,7 @@ export function soundInit(config,area=0){
       return
     }
     if(active!==wanted)blend(wanted)
-  }).catch(()=>{})
+  }).catch(()=>{if(globalThis.STAR_EMBED&&wanted.el.error?.code===4)fileAudioBlocked=true})
  }catch{}
 }
 export function chime(k,gain=.4){

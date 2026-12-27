@@ -128,6 +128,7 @@ export function fieldbook(a,u,d){
  <div class="reloadArt" hidden>${btn('重新展开画稿',()=>a.refresh())}</div>
  <canvas class="fieldImage" style="visibility:hidden" data-pose="${pose}" data-art="${id}" width="920" height="800" aria-label="${name}"></canvas>
  ${u.ico('prev',()=>select(id-1),'上一只','pageCreature prevCreature')}${u.ico('arrow',()=>select(id+1),'下一只','pageCreature nextCreature')}
+ ${pet?btn(icon(a.config.se?'volume':'mute',15)+'听声音',()=>a.hear(id,false,true),'motionToggle petSound natural'):''}
  ${btn(icon(d.motion?'book':'play',15)+(d.motion?'看立绘':'看动作'),control,'motionToggle')}</div>
  <section><small>${pet?ranks[petGrade[i]]+'　·　幻兽':areas[area][0]}　/　${stats}</small><h2>${name}</h2>
  ${pet?'<div class="poseStrip">'+tabs(poseNames,d.motion?-1:poseKeys.indexOf(pose),choosePose)+'</div>':''}

@@ -1161,6 +1161,10 @@ button.shoal{background:#0c33496e}
  .playing .actions{margin-top:7px}
 }
 
+.fieldScene .motionToggle.petSound{right:auto;left:16px}
+@media(max-width:650px),(max-height:500px){
+ .fieldScene .motionToggle.petSound{left:10px}
+}
 .fieldScene .reloadArt{position:absolute;z-index:1;background:#f9efd7}
 
 .poseStrip .tabs{margin:8px 0}

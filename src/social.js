@@ -83,7 +83,8 @@ export function gift(a,u,d){
  (choices.length?grid(choices,(k)=>u.btn(item(k,48)+col(M.what(k),'持有 '+g.bag[k]),()=>{
    const msg=pet?M.feed(g,d.pet,k):M.gift(g,n,k)
    if(!msg)return
-   a.audio('good')
+   if(pet)a.hear(d.pet,k===prefer)
+   else a.audio('good')
    const previous=a.stack.at(-2)
    if(pet&&previous?.key==='pet'){
      previous.data.msg=msg;previous.data.pose=k===prefer?'treat':'nuzzle'
@@ -94,7 +95,7 @@ export function gift(a,u,d){
    }else a.notify(msg)
    a.back()
    if(a.panel?.key==='talk'){a.panel.data.msg=msg;a.speak();a.refresh()}
- },'choice '+(k===prefer?'selected':'')),'market'):note('没有可以赠送的物品，先去采集或购物吧。'))
+ },'choice '+(pet?'natural ':'')+(k===prefer?'selected':'')),'market'):note('没有可以赠送的物品，先去采集或购物吧。'))
 }
 export function job(a,u,d){
  const {g}=a,n=g.npcs[d.id],{btn}=u

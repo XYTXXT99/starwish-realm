@@ -34,7 +34,7 @@ export function pet(a,u,d){
    if(!msg)return
    d.msg=msg
    d.pose=k?'frolic':'nuzzle'
-   a.audio('good')
+   a.hear(i,!!k)
    a.refresh()
    let el=$('.petScene')
    el?.classList.add(k?'romp':'purr')
@@ -51,14 +51,14 @@ export function pet(a,u,d){
  ):''
  const actionsForPet=t?travel:p?
   actions(btn(g.pet===i?'留在家中':'带上它',toggle,'primary'),btn('喂食',()=>a.open('gift',{pet:i})),btn('取名',()=>a.open('nickname',{id:i})),
-   btn(s[0],()=>touch(1)),btn('去庭院',()=>a.open('meadow',{id:i})), g.pet!==i?btn('去寻宝',()=>a.open('away',{id:i})):'')+
+   btn(s[0],()=>touch(1),'natural'),btn('去庭院',()=>a.open('meadow',{id:i})), g.pet!==i?btn('去寻宝',()=>a.open('away',{id:i})):'')+
   (p.love>=bondThreshold||p.heart?actions(btn(icon('heart',17)+(p.heart?'回顾羁绊':'聆听心愿'),()=>a.open('kindred',{id:i}),'glint')):note('亲密度达到 16，开启专属故事。每天摸摸和玩耍各可提升一次。')):
   note('可通过祈愿、孵蛋或庭院结识。庭院里每天可以款待一位客人，信任进度 '+visits(g,i)+' / '+attention(i)+'。')+
   actions(btn('邀请到庭院',()=>{if(invite(g,i))a.open('meadow',{id:i})},'primary'),btn('前往祈愿',()=>a.open('wish',{pool:1})))
  const pose=asPose(d.pose||(p&&!t&&g.time>=1080?'snooze':'wild'))
  mount(root=>mountPet(a,root,i,pose))
  return `<div class="bio beast"><div class="petScene ${pose==='snooze'?'sleepy':''}" style="--scene:url('${path(habitats[skyRef[i]])}')">
- ${btn('<canvas class="petPortrait" width="840" height="840"></canvas>',()=>touch(0),'scratch '+(pose!=='snooze'&&[0,4,5,8,11].includes(i)?'float':'ground'),!p||!!t,p&&!t?'摸摸'+name:'幻兽立绘')}
+ ${btn('<canvas class="petPortrait" width="840" height="840"></canvas>',()=>touch(0),'scratch natural '+(pose!=='snooze'&&[0,4,5,8,11].includes(i)?'float':'ground'),!p||!!t,p&&!t?'摸摸'+name:'幻兽立绘')}
  ${btn(icon('book',14)+'画册',()=>a.open('fieldbook',{id:i,pose}),'openPoses')}
  ${ico('prev',()=>nav(-1),'上一只','backPet')+ico('next',()=>nav(1),'下一只','nextPet')}
  ${p&&!t?'<span>'+icon('heart',14)+' 轻触摸摸</span>':''}

@@ -54,7 +54,7 @@ export function scope(){
   el.onclick=event=>{
    const b=event.target.closest('button[data-a]')
    if(!b||!el.contains(b)||b.disabled)return
-   app.audio('click')
+   if(!b.classList.contains('natural'))app.audio('click')
    acts[b.dataset.a]?.(event)
   }
   pictureFill(el)

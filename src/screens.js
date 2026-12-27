@@ -1,3 +1,4 @@
+import {audioBlocked} from './sound.js'
 import {tracked} from './guide.js'
 import {unread} from './letters.js'
 import * as C from './catalog.js'
@@ -110,7 +111,7 @@ export function settings(a,u,d){
  mount(()=>$$('[data-range]').forEach(e=>e.oninput=()=>{
   c[e.dataset.range]=+e.value/100;e.nextElementSibling.textContent=e.value+'%';a.updateSettings()
  }))
- return grid([['music','音乐',0,100],['se','音效',0,100],['zoom','镜头',75,150]],([k,t,l,h])=>row('<b>'+t+'</b><input type="range" data-range="'+k+'" aria-label="'+t+'" min="'+l+'" max="'+h+'" value="'+Math.round(c[k]*100)+'"><small>'+Math.round(c[k]*100)+'%</small>','','setting'),'single')+
+ return (audioBlocked()?note('此浏览器不支持离线声音。可以用 Chrome 打开此文件，或游玩网页版。'):'')+grid([['music','音乐',0,100],['se','音效',0,100],['zoom','镜头',75,150]],([k,t,l,h])=>row('<b>'+t+'</b><input type="range" data-range="'+k+'" aria-label="'+t+'" min="'+l+'" max="'+h+'" value="'+Math.round(c[k]*100)+'"><small>'+Math.round(c[k]*100)+'%</small>','','setting'),'single')+
  grid(toggles,([k,t])=>btn(t+'<i class="toggle '+(c[k]?'on':'')+'"></i>',()=>{c[k]=!c[k];a.updateSettings();a.refresh()},'switch'),'two')+
  (a.g?heading('战斗难度')+tabs(C.modes,a.g.mode,i=>{a.g.mode=i;a.refresh()}):'')+actions(btn(icon('full',17)+'切换全屏',()=>a.full()),globalThis.STAR_EMBED?'':btn(icon('download',17)+'离线版',()=>a.open('portable')),btn('完成',()=>a.back(),'primary'))
 }

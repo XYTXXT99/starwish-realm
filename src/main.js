@@ -6,7 +6,7 @@ import {seed,code,clamp,range,random} from './random.js'
 import {loadConfig,saveConfig,save,slots,parse,revision,recovered} from './storage.js'
 import {icon,scope,$,$$,safe,timeText,animatePortraits} from './ui.js'
 import {tales} from './tales.js'
-import {chime,soundInit,harp} from './sound.js'
+import {chime,soundInit,harp,callPet,audioBlocked} from './sound.js'
 import {paint,layoutCamera,drawMap} from './paint.js'
 import {tracked,progress,guide} from './guide.js'
 import {asPose,beastPrint} from './pet-art.js'
@@ -48,6 +48,12 @@ export class Game{
  }
  get panel(){return this.stack.at(-1)}
  audio(k){chime(k,this.config.se)}
+ async hear(i,play=false,explicit=false){
+   const state=await callPet(i,play,explicit)
+   if(!explicit)return
+   if(state==='quiet')this.notify('音效已关闭。可以在设置中调高音效。')
+   if(state==='unavailable')this.notify(audioBlocked()?'浏览器不支持离线声音。请用 Chrome 打开文件，或游玩网页版。':'暂时没听见它，请稍后再试。')
+ }
  harp(i){harp(i,this.config.se)}
  speak(){this.speaking=performance.now()+1900}
  notify(s){
