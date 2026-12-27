@@ -1199,3 +1199,68 @@ button.shoal{background:#0c33496e}
  .fieldBook section .actions button{padding:6px 8px}
  .screen-beastPrint .actions{margin-top:8px}
 }
+
+/* Companion story spreads. Anchor the clues to the uncropped canvas. */
+.screen-kindred .window.wide{width:min(1088px,100%)}
+.storyBoard{display:grid;grid-template-columns:1.64fr 1fr;align-items:center;gap:24px}
+.storyBoard section{min-width:0}
+.storyPainting{position:relative;isolation:isolate;border-radius:15px;overflow:hidden;outline:1px solid #b49057;background:#123542;aspect-ratio:760/504;user-select:none}
+.storyPainting canvas{display:block;width:100%;height:100%;touch-action:pan-y}
+.storyPainting.isFinding canvas{cursor:crosshair}
+.storyPainting::after{content:"";position:absolute;inset:8px;pointer-events:none;border:1px solid #ffefb784;border-radius:10px}
+.storyHit{display:none;position:absolute;left:clamp(max(8%,20px),var(--x),min(92%,100% - 20px));top:clamp(max(12.1%,20px),var(--y),min(87.9%,100% - 20px));transform:translate(-50%,-50%);width:16%;aspect-ratio:1;min-width:39px;z-index:1}
+.painted .storyHit{display:grid;place-items:center}
+.storyHit button.mark,.storyHit button.mark:is(:hover,:active){display:grid;place-items:center;cursor:crosshair;min-height:0;width:100%;height:100%;padding:0;box-shadow:none;background:none;border-color:transparent;transform:none}
+.storyHit .mark svg{box-sizing:content-box;opacity:0;pointer-events:none;background:#142f3dba;color:#ffeb98;border-radius:50%;padding:4px;fill:#ffedb2bb;border:1px solid #fff3c8;box-shadow:0 2px 8px #0e161989}
+.storyHit .mark:is(:focus-visible,.found,.gleam) svg{opacity:1}
+.storyHit .gleam svg{animation:beckon 1.25s ease-in-out infinite}
+.storyHit .mark.found svg{width:12px;height:12px;padding:3px;fill:#fff4cb;background:#0d595eee}
+@keyframes beckon{0%,100%{box-shadow:0 0 0 4px #f4be6173,0 0 0 7px #fff9db6e}50%{box-shadow:0 0 0 9px #f4be6188,0 0 0 16px #fff9db45}}
+.tapRing{position:absolute;display:block;width:39px;height:39px;margin:-20px 0 0 -20px;border-radius:50%;border:3px solid #fff9ca;opacity:0;pointer-events:none}
+.folioRetry{position:absolute;inset:0;display:grid;place-items:center}
+.folioBar,.folioMeta{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#6d674e;font-size:14px}
+.folioMeta{color:var(--teal);font-weight:600}
+.folioBar{border-top:1px solid var(--line);padding-top:13px;margin-top:16px}
+.folioBar .actions{margin:0}
+.folioBar .actions button,.folioMeta button.switchPage{font-size:14px;min-height:34px;padding:6px 12px}
+.storyBoard h2{font-size:1.65rem;margin:7px 0 12px;letter-spacing:.05em}
+.storyBoard .actions{justify-content:flex-start}
+.storyBoard button:not(.mark){padding-inline:13px}
+.lookList{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.lookList span{display:inline-flex;align-items:center;padding:5px 9px;min-height:32px;border-radius:8px;background:#fbf5e5;border:1px solid #bea36880;color:#715434;font-size:14px}
+.lookList span.found{background:#dceddd;color:#1b6458;border-color:#ccd9b4}
+.lookList span.next{color:#704711;background:#ffdf97}
+.folioWords{line-height:1.9;min-height:4em}
+.vowText{color:var(--teal)}
+.storyBoard .note{margin:11px 0 4px;font-size:14px}
+@media(max-width:900px) and (min-height:501px){
+ .storyBoard{grid-template-columns:1.32fr 1fr;gap:15px}
+ .storyBoard button:not(.mark){padding:7px 10px}
+}
+@media(max-width:718px) and (orientation:portrait),(max-width:620px){
+ .storyBoard{grid-template-columns:1fr;gap:13px}
+ .storyBoard .folioWords{min-height:0;line-height:1.68}
+ .storyBoard h2{font-size:1.39rem;margin:5px 0 8px}
+ .lookList{margin:5px 0 8px;gap:4px}
+ .lookList span{font-size:13px;padding:3px 6px;min-height:28px}
+ .storyBoard .actions{justify-content:center;margin-top:9px;gap:6px}
+ .storyBoard button:not(.mark){padding:6px 10px;font-size:14px;min-height:36px}
+ .folioBar{padding-top:9px;margin-top:12px;justify-content:center}
+ .folioBar>span{display:none}
+ .folioBar .actions,.folioMeta{gap:5px}
+ .folioBar .actions button{font-size:13px;padding:5px 8px}
+ .storyBoard .note{margin:7px 0 0;font-size:13px}
+}
+@media(max-height:500px) and (min-width:621px){
+ .storyBoard{grid-template-columns:1.3fr 1fr;gap:14px;align-items:start}
+ .storyPainting{position:sticky;top:0}
+ .storyBoard .folioWords{min-height:0;line-height:1.55}
+ .storyBoard h2{font-size:1.36rem;margin:4px 0}
+ .storyBoard p{font-size:14px;line-height:1.57;margin:4px 0}
+ .storyBoard .actions{margin-top:6px;gap:4px}
+ .storyBoard button:not(.mark){min-height:32px;padding:5px 9px;font-size:13px}
+ .lookList{margin:7px 0;gap:4px}
+ .lookList span{font-size:12px;min-height:27px;padding:3px 5px}
+ .folioBar{padding-top:6px;margin-top:8px}
+ .storyBoard .note{font-size:13px;line-height:1.55;margin:6px 0}
+}

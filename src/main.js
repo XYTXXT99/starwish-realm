@@ -26,11 +26,11 @@ import * as V from './sanctuary.js'
 import * as I from './interiors.js'
 
 const screens={fieldbook,beastPrint,meadow,meadowPrint,keeper:Sky.keeper,pairs:Sky.pairs,beacon:Sky.beacon,...S,...L,...R,...E,...V,...I,...O,guide,postcard,slots:S.archive}
-const titles={portable:'保存离线版',beastPrint:'幻兽小像',ribbons:'节日回忆',festivalMemory:'节日纪念',fete:'相约过节',inviteGuest:'邀请同行',fieldbook:'生灵画册',meadow:'幻兽庭院',meadowPrint:'庭院合影',keeper:'守护者',pairs:'归巢 · 寻找倒影',beacon:'归航灯塔',
+const titles={folioPrint:'故事画页',portable:'保存离线版',beastPrint:'幻兽小像',ribbons:'节日回忆',festivalMemory:'节日纪念',fete:'相约过节',inviteGuest:'邀请同行',fieldbook:'生灵画册',meadow:'幻兽庭院',meadowPrint:'庭院合影',keeper:'守护者',pairs:'归巢 · 寻找倒影',beacon:'归航灯塔',
  guide:'行动指南',postcard:'旅行纪念画',invitations:'选择去处',album:'信件与回忆',outing:'一起出游',keepsake:'共同回忆',share:'分享世界',kitchen:'今日订单',garden:'玻璃花房',inside:'风铃镇',starmill:'星阵',away:'外出寻宝',kindred:'幻兽心愿',menu:'旅行菜单',creation:'新的旅程',settings:'游戏设置',slots:'旅行存档',bag:'行囊',help:'旅行指南',journal:'星愿手记',map:'世界地图',house:'星落小屋',housePrint:'小屋全家福',character:'旅人档案',craft:'工坊',shop:'风铃集市',farm:'晨露农田',rest:'休息',clock:'节庆日历',wish:'星辉祈愿',summon:'',results:'祈愿结果',records:'祈愿记录',pool:'心愿与兑换',odds:'祈愿规则',pets:'幻兽',pet:'幻兽图鉴',nickname:'为幻兽取名',gift:'心意',talk:'相遇',profile:'居民档案',people:'结伴同行',job:'委托',message:'旅途',trade:'交易',fBuy:'购买家具',decide:'星图抉择',fish:'垂钓',mystery:'未寄出的信',wild:'林间相遇',gateway:'旅行',ending:'归处',awards:'星辉成就',harp:'竖琴',promise:'星光誓言',mirror:'星辉试衣镜',dress:'换装'
 }
-const wide='clock fete festivalMemory fieldbook meadow meadowPrint housePrint keeper mirror dress postcard outing inside map wish house creation people pets pool profile pet talk results menu'.split(' ')
-const compact='portable beastPrint guide keepsake share garden starmill kindred settings rest slots message decide odds job gateway mystery trade fBuy wild nickname fish harp promise'.split(' ')
+const wide='kindred folioPrint clock fete festivalMemory fieldbook meadow meadowPrint housePrint keeper mirror dress postcard outing inside map wish house creation people pets pool profile pet talk results menu'.split(' ')
+const compact='portable beastPrint guide keepsake share garden starmill settings rest slots message decide odds job gateway mystery trade fBuy wild nickname fish harp promise'.split(' ')
 const keys={b:'bag',p:'character',l:'journal',m:'map',c:'people',t:'pets',r:'wish',h:'house',k:'craft'}
 const canvas=$('#game'),overlay=$('#overlay'),hud=$('#hud')
 function isField(e){return e.target.matches('input,select,textarea')}
@@ -98,7 +98,9 @@ export class Game{
   if(gallery!==null){
     // A shared illustration can open without downloading the whole game.
     this.deferred=true
-    this.open('fieldbook',{id:clamp(Math.trunc(Number(gallery))||3,1,28)-1,pose:asPose(new URLSearchParams(location.search).get('pose'))})
+    const id=clamp(Math.trunc(Number(gallery))||3,1,28)-1
+    this.open('fieldbook',{id,pose:asPose(new URLSearchParams(location.search).get('pose'))})
+    if(id<12&&new URLSearchParams(location.search).get('story')==='1')this.open('kindred',{id,seek:true,title:'画中寻物',set:Number(new URLSearchParams(location.search).get('set'))})
   }else this.prepare()
   this.lastAt=performance.now();requestAnimationFrame(n=>this.loop(n))
  }
@@ -232,7 +234,7 @@ export class Game{
    this.keys.clear();this.input.hit=false;this.held=false;this.drag=null;this.vector={x:0,y:0}
  }
  open(key,data={}){
-   if(!this.ready&&!(['creation','mirror'].includes(key)&&this.creatorReady)&&!['slots','settings','portable','help','message','fieldbook','beastPrint'].includes(key))return this.waitForAssets(()=>this.open(key,data))
+   if(!this.ready&&!(['creation','mirror'].includes(key)&&this.creatorReady)&&!['slots','settings','portable','help','message','fieldbook','beastPrint','kindred','folioPrint'].includes(key))return this.waitForAssets(()=>this.open(key,data))
    if(this.panel)remember(this)
    if(this.panel)this.panel.scroll=$('.content')?.scrollTop||0
    if(this.v){P.clearPath(this.v);this.v.hunt=0}

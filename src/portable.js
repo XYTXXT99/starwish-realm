@@ -88,7 +88,7 @@ export function portable(a,u,d){
    link.click()
  }
  if(!d.running)return heading('把整片大陆装进一个文件')+
-  '<p>插画、地图和配乐都在里面，文件约 57 MB。建议在电脑上保存，用浏览器打开「星愿大陆.html」就能离线游玩。</p>'+
+  '<p>插画、地图和配乐都在里面，文件约 60 MB。建议在电脑上保存，用浏览器打开「星愿大陆.html」就能离线游玩。</p>'+
   note('离线版与在线版各自保存进度。想带上已有的旅程，请在「存档」中导出 JSON，再从离线版导入。')+
   (!canVerify?note('当前浏览器不支持校验，建议用电脑打开游戏的 HTTPS 链接。'):'')+
   actions(btn('返回设置',exit),btn('开始准备',start,'primary',!canVerify))

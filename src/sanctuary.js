@@ -1,6 +1,6 @@
 import * as M from './model.js'
 import * as C from './catalog.js'
-import {skyRef,bestFood,spirits,routeFor,journeys,caress,promise,send,pickUp,bondThreshold} from './bonds.js'
+import {skyRef,bestFood,spirits,routeFor,journeys,caress,send,pickUp,bondThreshold} from './bonds.js'
 import {invite,visits,attention} from './meadow.js'
 import {syncTeam} from './play.js'
 import {$,icon,picture,item,actions,col,row,grid,heading,note,meter,text,badge} from './ui.js'
@@ -51,8 +51,8 @@ export function pet(a,u,d){
  ):''
  const actionsForPet=t?travel:p?
   actions(btn(g.pet===i?'留在家中':'带上它',toggle,'primary'),btn('喂食',()=>a.open('gift',{pet:i})),btn('取名',()=>a.open('nickname',{id:i})),
-   btn(s[0],()=>touch(1),'natural'),btn('去庭院',()=>a.open('meadow',{id:i})), g.pet!==i?btn('去寻宝',()=>a.open('away',{id:i})):'')+
-  (p.love>=bondThreshold||p.heart?actions(btn(icon('heart',17)+(p.heart?'回顾羁绊':'聆听心愿'),()=>a.open('kindred',{id:i}),'glint')):note('亲密度达到 16，开启专属故事。每天摸摸和玩耍各可提升一次。')):
+   btn(s[0],()=>touch(1),'natural'),btn('去庭院',()=>a.open('meadow',{id:i})),btn('画中寻物'+(p.signs===7?' ✓':''),()=>a.open('kindred',{id:i,seek:true,title:'幻兽故事'}),'light'), g.pet!==i?btn('去寻宝',()=>a.open('away',{id:i})):'')+
+  (p.love>=bondThreshold||p.heart?actions(btn(icon('heart',17)+(p.heart?'回顾羁绊':'聆听心愿'),()=>a.open('kindred',{id:i}),'glint')):note('亲密度达到 16，开启专属故事。摸摸和玩耍每天可提升一次，画中寻物可得 5 点。')):
   note('可通过祈愿、孵蛋或庭院结识。庭院里每天可以款待一位客人，信任进度 '+visits(g,i)+' / '+attention(i)+'。')+
   actions(btn('邀请到庭院',()=>{if(invite(g,i))a.open('meadow',{id:i})},'primary'),btn('前往祈愿',()=>a.open('wish',{pool:1})))
  const pose=asPose(d.pose||(p&&!t&&g.time>=1080?'snooze':'wild'))
@@ -70,15 +70,7 @@ export function pet(a,u,d){
  ${note((p?.heart?'羁绊技':'待解锁')+' · '+s[3]+'　'+s[4])}
  ${actionsForPet}</section></div>`
 }
-export function kindred(a,u,d){
- const {g}=a,i=d.id,s=spirits[i],p=g.animals[i]
- return '<div class="vignette" style="--scene:url('+path(habitats[skyRef[i]])+')">'+picture('pets',i,202)+'</div>'+
-   text(M.petName(g,i)+' · '+s[3],s[6])+(p.heart?note('你们选择了'+s[6+p.heart]+'。战斗中每隔 9 秒，它会'+s[4]+'。')+actions(u.btn('回到身边',()=>a.back(),'primary')):note('你们的选择会写进旅行日志。两种选择都能解锁羁绊技和 160 星钻。')+
-   actions(...[0,1].map(j=>u.btn(s[7+j],()=>{
-     let msg=promise(g,i,j)
-     if(msg){a.audio('rare');a.jump('message',{title:'心意相通',message:msg+' 获得 160 星钻。',pic:['pets',i]})}
-   },j?'light':'primary'))))
-}
+export {kindred,folioPrint} from './pet-folio.js'
 export function away(a,u,d){
  const {g}=a,{btn}=u
  const idle=Object.keys(g.animals).map(Number).filter(i=>g.pet!==i&&!routeFor(g,i))

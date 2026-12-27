@@ -82,7 +82,7 @@ export function fieldbook(a,u,d){
  }
  const pose=pet&&!d.motion?asPose(d.pose):'wild'
  const link=pictureLink(id,pose)
- const choosePose=j=>{d.pose=poseKeys[j];d.motion=false;a.refresh()}
+ const choosePose=j=>{if(j===poseKeys.length){a.open('kindred',{id:i,seek:true,title:'幻兽故事'});return}d.pose=poseKeys[j];d.motion=false;a.refresh()}
  const copy=async()=>{
    const el=document.querySelector('.artLink')
    try{
@@ -131,7 +131,7 @@ export function fieldbook(a,u,d){
  ${pet?btn(icon(a.config.se?'volume':'mute',15)+'听声音',()=>a.hear(id,false,true),'motionToggle petSound natural'):''}
  ${btn(icon(d.motion?'book':'play',15)+(d.motion?'看立绘':'看动作'),control,'motionToggle')}</div>
  <section><small>${pet?ranks[petGrade[i]]+'　·　幻兽':areas[area][0]}　/　${stats}</small><h2>${name}</h2>
- ${pet?'<div class="poseStrip">'+tabs(poseNames,d.motion?-1:poseKeys.indexOf(pose),choosePose)+'</div>':''}
+ ${pet?'<div class="poseStrip">'+tabs([...poseNames,'故事'],d.motion?-1:poseKeys.indexOf(pose),choosePose)+'</div>':''}
  <p>${lore}</p><p class="tactics">${pet&&pose!=='wild'?poseText(i,pose):tip}</p>
  ${feature?note(feature):''}
  ${actions(g?pet?btn('幻兽档案',()=>a.open('pet',{id:i}),'primary'):btn(area===4&&!g.ending?'完成星图后开启':'去寻找',()=>find(a,i),'primary',area===4&&!g.ending):btn('进入游戏',()=>a.close(),'primary'),pet?btn(icon('download',16)+'小像',()=>a.open('beastPrint',{id:i,pose}),'light',false,'幻兽小像'):'',btn(icon('copy',16)+'分享画册',copy,'light'))}
