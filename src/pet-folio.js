@@ -8,7 +8,7 @@ import {icon,actions,note} from './ui.js'
 
 const title=(g,id)=>g?petName(g,id):creatures[id]
 const reveal=(mask,k)=>!!(mask&(1<<k))
-function scene(c,img,i,width,height){
+export function drawStory(c,img,i,width,height){
  const w=img.width/2,h=img.height/2
  c.imageSmoothingQuality='high'
  c.drawImage(img,w*(i%2)+4,h*(Math.floor(i/2)%2)+4,w-8,h-8,0,0,width,height)
@@ -74,7 +74,7 @@ export function kindred(a,u,d){
    try{
      const img=art[key]||await fetchArt(key)
      if(!cv.isConnected)return
-     scene(cv.getContext('2d'),img,i,cv.width,cv.height)
+     drawStory(cv.getContext('2d'),img,i,cv.width,cv.height)
      cover.classList.add('painted')
      if(d.seek)cv.addEventListener('click',e=>{
        const bounds=cv.getBoundingClientRect()
@@ -110,7 +110,7 @@ async function printStory(g,i){
  const cv=surface(1520,1300),c=cv.getContext('2d')
  const [name]=stories[i],p=g?.animals[i],s=spirits[i]
  c.fillStyle='#102734';c.fillRect(0,0,1520,1300)
- scene(c,img,i,1520,1008)
+ drawStory(c,img,i,1520,1008)
  c.fillStyle=gradient(c,0,850,0,1010,'#10273400','#102734')
  c.fillRect(0,850,1520,163)
  c.strokeStyle='#ffe0a8de';c.lineWidth=2;c.strokeRect(27,27,1466,1246)

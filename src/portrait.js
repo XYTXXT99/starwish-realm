@@ -18,13 +18,27 @@ export function toneTint(o){
  return [cos(a),cos(a-2.0944),cos(a+2.0944)]
 }
 const cache=new Map()
+function remember(key,result){
+ cache.delete(key)
+ cache.set(key,result)
+ if(cache.size>44)cache.delete(cache.keys().next().value)
+ if(result.cv.width===512){
+  let n=0
+  for(const k of [...cache.keys()].reverse())if(k.endsWith('-512')&&++n>6)cache.delete(k)
+ }
+ return result
+}
 function transform(o,icon=false) {
  const id=portraitID(o),index=Math.floor(id/6),name='cast'+(index+1)
  if(!icon)highDetail(name)
  const large=!icon&&art[name]
  const width=large?512:192
  const key=idLook(o)+'-'+width
- if(cache.has(key))return cache.get(key)
+ if(cache.has(key)){
+   const rig=cache.get(key)
+   cache.delete(key);cache.set(key,rig)
+   return rig
+ }
  const cv=surface(width),c=cv.getContext('2d',{willReadFrequently:true})
  const atlas=large||art.faces
  const [x,y,u,v,m,n]=anchors[id]
@@ -37,12 +51,15 @@ function transform(o,icon=false) {
  c.drawImage(atlas,left+ix*width+8*unit,top+iy*width+7*unit,496*unit,490*unit,8*unit,7*unit,496*unit,490*unit)
  const result={cv,x,y,u,v,m,n,a,cx,cy,r,key}
  let d
- try{d=c.getImageData(0,0,width,width)}catch{cache.set(key,result);return result}
+ try{d=c.getImageData(0,0,width,width)}catch{return remember(key,result)}
  const buf=d.data
  const hair=hues[o.shade%8]+(Math.floor(o.shade/8)-8)*.9
  const color=hueShift(o)+o.coat%12-6,cosine=cos(a),sine=sin(a)
- const mixHue=(idx,light,angle,weight)=>{
-  let red=light+44*cos(angle),green=light+40*cos(angle-2.0944),blue=light+47*cos(angle+2.0944)
+ const C=cos(color*.01745),S=sin(color*.01745)
+ const pigment=angle=>[44*cos(angle),40*cos(angle-2.0944),47*cos(angle+2.0944)]
+ const hairTone=pigment(hair*.01745),eyeTone=pigment(eyes[o.eyes]*.01745)
+ const mixHue=(idx,light,tone,weight)=>{
+  let red=light+tone[0],green=light+tone[1],blue=light+tone[2]
   buf[idx]=lerp(buf[idx],red,weight);buf[idx+1]=lerp(buf[idx+1],green,weight);buf[idx+2]=lerp(buf[idx+2],blue,weight)
  }
  for(let i=0;i<buf.length;i+=4){
@@ -56,23 +73,19 @@ function transform(o,icon=false) {
    // Restrict color changes to fabric, peripheral hair and the inner iris.
    if(ly>1.32&&(!skin||B>G+14)){
     const wt=clamp((ly-1.32)*2.2,0,1)
-    const C=cos(color*.01745),S=sin(color*.01745)
     buf[i]=lerp(R,L+(R-L)*C+(G-B)*S*.577,wt)
     buf[i+1]=lerp(G,L+(G-L)*C+(B-R)*S*.577,wt)
     buf[i+2]=lerp(B,L+(B-L)*C+(R-G)*S*.577,wt)
    }else if(oval>.89&&ly<1.38&&o.shade%8&&!(skin&&ly>.45)){
     let mix=.32*clamp((oval-.89)*2,0,1)*clamp(1.4-ly,0,1)*clamp(L/85,0,1)*clamp((255-L)/65,0,1)
-    mixHue(i,L,hair*.01745,mix)
+    mixHue(i,L,hairTone,mix)
    }else if(abs(ly)<.075&&L>18&&L<191){
     let t=((abs(lx)-.5)/.088)**2+(ly/.068)**2
-    if(t<1)mixHue(i,L,eyes[o.eyes]*.01745,.68*(1-t*t))
+    if(t<1)mixHue(i,L,eyeTone,.68*(1-t*t))
    }
  }
  c.putImageData(d,0,0)
- cache.set(key,result)
- if(cache.size>44)cache.delete(cache.keys().next().value)
- if(large){let n=0;for(const k of [...cache.keys()].reverse())if(k.endsWith('-512')&&++n>10)cache.delete(k)}
- return result
+ return remember(key,result)
 }
 function facePart(c,rig,x,y,rx,ry,draw){
  c.save();c.translate(x*2,y*2);c.rotate(rig.a);c.scale(rx,ry)

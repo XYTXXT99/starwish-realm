@@ -4,10 +4,29 @@ export {cells}
 export const sheet=(id,i)=>id==='monsters'&&i>=12?['sentinels',i-12]:id==='pets'||id==='monsters'?['wild'+((id==='pets'?0:2)+Math.floor(i/6)),i%6]:[id,i]
 export const url=f=>globalThis.STAR_EMBED?.[f]||f
 export const path=n=>url('assets/'+n+'.webp')
-const pending=new Map(),failed=new Map(),largeCache=[]
-// The face atlas keeps menus light. Only the most recent full-size portraits stay decoded.
+const pending=new Map(),failed=new Map()
+// Keep world sprites available throughout a journey. The gallery can visit dozens of
+// high-resolution sheets in a few seconds, so give each optional family its own budget.
+const collections=[
+ [/^cast\d+$/,3,new Set()],
+ [/^(frolic|nuzzle|snooze|treat)\d+$/,4,new Set()],
+ [/^(cottage|library|veranda|frosthome|wildflower|pond|clouds|snow|petmeadow|petautumn|petwinter|petmidsummer|fair[0-3]|night|village|beach|vault|forest|folio\d+)$/,4,new Set()]
+]
+function remember(k){
+ for(const [re,limit,keys] of collections){
+  if(!re.test(k))continue
+  keys.delete(k);keys.add(k)
+  if(keys.size>limit){
+   const oldest=keys.values().next().value
+   keys.delete(oldest);delete art[oldest]
+  }
+  break
+ }
+ return art[k]
+}
+const mapLayer=/^(faces|stride\d+|trees|houses|relics|items|field|paving|garden|earth|forage|extra|tools|wild[0-3])$/
 export function fetchArt(k){
- if(art[k])return Promise.resolve(art[k])
+ if(art[k])return Promise.resolve(remember(k))
  if(pending.has(k))return pending.get(k)
  const src=path(k)
  const promise=(async()=>{
@@ -18,12 +37,13 @@ export function fetchArt(k){
      img.src=src+(src.startsWith('blob:')?'':'?retry=1')
      await img.decode()
    }
-   if(k.startsWith('cast')){
-     largeCache.push(k)
-     if(largeCache.length>5)delete art[largeCache.shift()]
+   // Some browsers discard an image's decoded pixels before the initial draw.
+   // Hold immutable bitmaps for the world sprites that are cropped on every frame.
+   if(mapLayer.test(k)&&globalThis.createImageBitmap){
+     try{img=await createImageBitmap(img)}catch{/* ordinary image path */}
    }
    art[k]=img
-   return img
+   return remember(k)
  })().finally(()=>pending.delete(k))
  pending.set(k,promise)
  return promise

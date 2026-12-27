@@ -1,3 +1,5 @@
+import {arrival,highlight} from './arrival.js'
+export {encounter} from './arrival.js'
 import * as M from './model.js'
 import * as C from './catalog.js'
 import {natures,species} from './people.js'
@@ -158,21 +160,34 @@ export function pool(a,u,d){
 }
 export function records(a,u){
  const {g}=a
- return heading('祈愿记录','<small>最近 150 抽</small>')+(g.wishes.length?grid(g.wishes,k=>row('<small>第 '+k.day+' 日</small>'+badge(k.grade)+wishName(g,k),'<small>'+(k.fresh?'新契约':'碎片 +'+k.rebate)+'</small>','slot'),'single'):note('还没有祈愿记录。'))
+ return heading('祈愿记录','<small>最近 150 抽</small>')+(g.wishes.length?grid(g.wishes,(k,i)=>row(
+   badge(k.grade)+col(wishName(g,k),'第 '+k.day+' 日 · '+(k.fresh?'新契约':'碎片 +'+k.rebate)),
+   u.btn(icon('play',15)+'回看',()=>a.open('encounter',{card:k}),'light replayCard',false,'回看'+wishName(g,k)+' 第'+(i+1)+'条'),'slot'),'single'):note('还没有祈愿记录。'))
 }
 export function summon(a,u,d){
- const {btn,mount}=u,g=a.g
- const best=Math.max(...d.results.map(k=>k.grade))
- const reveal=()=>{a.audio(best>=2?'rare':'good');a.jump('results',d)}
- if(a.config.still){return results(a,u,d)}
- mount(()=>{a.audio('spell');a.cancelAnim=setTimeout(()=>{if(a.panel?.key==='summon')reveal()},2300)})
+ const {btn,mount}=u,star=highlight(d.results),best=star.grade
+ const reveal=()=>{if(a.panel?.key==='summon')a.jump('results',d)}
+ if(a.config.still)return results(a,u,d)
+ mount(root=>{
+   a.audio('spell')
+   const wrap=root.querySelector('.reveal')
+   a.cancelAnim=setTimeout(()=>{
+     if(!wrap.isConnected)return
+     wrap.classList.add('arrived')
+     a.audio(best>=2?'rare':'good')
+     if(star.pool)a.hear(star.id)
+     a.cancelAnim=setTimeout(reveal,1990)
+   },1600)
+ })
  return `<div class="reveal" style="--rank:${C.rarities[best]}"><div class="orbit">${icon('wish',100)}</div>${d.results.map((q,i)=>'<i style="--rank:'+C.rarities[q.grade]+';--i:'+i+'"></i>').join('')}
- <h2>星辉降临</h2>${btn('跳过 '+icon('next',14),reveal,'ghost')}</div>`
+ <h2>星辉降临</h2>${arrival(a,u,star)}${btn('跳过 '+icon('next',14),reveal,'ghost')}</div>`
 }
 export function results(a,u,d){
  const {g}=a
+ const featured=highlight(d.results)
+ const again=()=>a.open('encounter',{card:featured})
  return '<h2 class="center">祈愿回响</h2>'+grid(d.results,(k,i)=>u.btn(
   getVisual(g,u,k,101)+badge(k.grade)+'<strong>'+wishName(g,k)+'</strong><small>'+(k.fresh?'初次相遇':'碎片 +'+k.rebate)+'</small>',
   ()=>a.open(k.pool?'pet':'profile',{id:k.id}),'pull grade'+k.grade),'cards '+(d.results.length===1?'only':''))+
-  actions(u.btn('收下',()=>a.back(),'primary'))
+  actions(u.btn(icon('play',15)+'回看登场',again,'ghost'),u.btn('收下',()=>a.back(),'primary'))
 }

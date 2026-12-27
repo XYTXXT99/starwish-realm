@@ -24,10 +24,12 @@ async function main(){
    }))
   }
   const go=name=>p.getByRole('button',{name}).first().click()
-  await p.goto(url||'http://127.0.0.1:'+server.address().port+'/')
+  const base=url||'http://127.0.0.1:'+server.address().port+'/'
+  await p.goto(base+(process.env.PREPARE?'?world=IRIS17':''))
   await go('开始旅程');await p.locator('#playerName').waitFor();output('load')
   await go('选择出身');await go('选择旅伴');await go('前往世界')
   await p.locator('#worldCode').fill(process.env.SEED||'IRIS17');await p.locator('#worldCode').blur()
+  if(process.env.PREPARE)await p.waitForTimeout(2100)
   await mark()
   for(let [i,n] of ['启程','月光森林','星沉海岸','深星遗迹','风铃镇'].entries()){
    if(i)await p.keyboard.press('m')

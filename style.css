@@ -1264,3 +1264,184 @@ button.shoal{background:#0c33496e}
  .folioBar{padding-top:6px;margin-top:8px}
  .storyBoard .note{font-size:13px;line-height:1.55;margin:6px 0}
 }
+
+/* The starlight opens onto the card that was actually drawn. */
+.arrival{position:relative;isolation:isolate;display:flex;align-items:center;aspect-ratio:2.07;width:min(100%,1050px);margin:auto;background:linear-gradient(110deg,#0a2440,#27476355),url(assets/night.webp) center/cover;color:#fcf0d4;border:1px solid #edd19c;border-radius:20px;overflow:hidden;box-shadow:inset 0 0 52px #09193788,0 4px 15px #0c243344}
+.arrival:after{content:"";position:absolute;inset:9px;border:1px solid #ffeac378;border-radius:13px;pointer-events:none;z-index:2}
+.arrivalImage{position:absolute;inset:0 0 0 auto;width:70%;display:grid;place-items:center}
+.arrivalImage .picture{max-width:85%;max-height:95%;object-fit:contain;position:absolute;filter:drop-shadow(0 7px 10px #081931ad)}
+.illustrated .arrivalImage .picture{display:none}
+.wishStory{width:100%;height:100%;position:absolute;inset:0;object-fit:cover;opacity:0;transition:opacity .2s ease-out}
+.illustrated .wishStory{opacity:1;mask-image:linear-gradient(90deg,transparent,#000 16%)}
+.arrivalImage .heroPortrait{height:100%;width:auto;aspect-ratio:1;object-fit:contain;border-radius:0;box-shadow:none;border:none;background:none;position:absolute;top:0;left:50%;transform:translateX(-50%);mask-image:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent)}
+.friendArrival .arrivalImage{width:55%;right:1%}
+.arrivalShade{position:absolute;inset:0;background:linear-gradient(90deg,#0e2244ed 8%,#102647e8 30%,#112841bf 38%,#152f4b00 58%)}
+.arrivalText{position:relative;width:46%;padding:24px 0 24px 6%;text-shadow:0 2px 6px #0c1c40}
+.arrivalRank{display:flex;align-items:center;gap:11px;color:#ffe8ba;letter-spacing:.18em}
+.arrivalRank .grade{background:#1017338f;font-size:18px;letter-spacing:.045em;box-shadow:inset 0 0 0 1px var(--rank)}
+.arrival .arrivalText h2{font-size:clamp(2.15rem,4.1vw,3.5rem);line-height:1.4;margin:13px 0 10px;letter-spacing:.12em;position:static;color:#fff4d5}
+.arrivalRule{display:flex;align-items:center;gap:10px;color:var(--rank);max-width:254px}
+.arrivalRule i{height:1px;flex:1;background:linear-gradient(90deg,var(--rank),transparent)}
+.arrivalRule i:first-child{width:23%;flex:none;background:var(--rank)}
+.arrivalText p{color:#fff9eb;line-height:1.75;margin:.65em 0 1.3em;max-width:19em}
+.arrivalStamp{font-size:.88rem;line-height:1.6;color:var(--rank);border:1px solid;border-radius:19px;padding:5px 14px;background:#08223f7a}
+.arrivingLights{position:absolute;inset:0;pointer-events:none;opacity:.87}
+.arrivingLights i{position:absolute;background:#fff2ce;width:4px;height:4px;border-radius:50%;box-shadow:0 0 10px 2px var(--rank);animation:lampDust 3.9s infinite ease-in-out}
+@keyframes lampDust{0%,100%{opacity:0;transform:translateY(0)}50%{opacity:1}99%{transform:translateY(-63px)}}
+.reveal>.arrival{position:absolute;visibility:hidden;width:min(95%,1150px,136vh);box-shadow:0 0 0 3px #0d2649,0 0 0 4px var(--rank),0 12px 64px #081732}
+.reveal.arrived>.arrival{visibility:visible;animation:arrivalIn .36s ease-out both}
+.reveal.arrived>.arrival .arrivalText{animation:arrivalName .38s .06s both}
+.reveal.arrived>.orbit,.reveal.arrived>i,.reveal.arrived>h2{display:none}
+.reveal .orbit{animation-duration:1.66s}
+.reveal .ghost{z-index:4}
+.replayCard{font-size:.9rem;padding:6px 13px}
+@keyframes arrivalIn{from{opacity:0;clip-path:inset(0 30% round 22px)}to{opacity:1;clip-path:inset(0 round 18px)}}
+@keyframes arrivalName{from{opacity:0;transform:translateX(-15px)}to{opacity:1;transform:none}}
+@media(max-width:900px){
+ .arrival .arrivalText h2{font-size:2rem}
+ .arrivalText p{font-size:14px}
+}
+@media(max-width:680px) and (orientation:portrait){
+ .arrival,.reveal>.arrival{aspect-ratio:.79;width:min(100%,48vh)}
+ .arrival{align-items:flex-end}
+ .arrivalImage,.friendArrival .arrivalImage{inset:0 0 auto;width:100%;height:58%}
+ .friendArrival .arrivalImage{height:62%}
+ .illustrated .wishStory{mask-image:linear-gradient(0deg,transparent,#000 23%)}
+ .arrivalShade{background:linear-gradient(0deg,#0d2342fa 2%,#0d2342f5 39%,#0d2342c2 48%,#0f294500 65%)}
+ .arrivalText{width:100%;text-align:center;padding:0 6% 8%}
+ .arrivalRank{justify-content:center;letter-spacing:.15em;font-size:.85rem;gap:8px}
+ .arrivalRank .grade{font-size:14px}
+ .arrivalRule{display:none}
+ .arrivalText p{margin:0 auto 12px;line-height:1.6;font-size:14px}
+ .arrival .arrivalText h2{font-size:1.74rem;margin:5px 0}
+ .reveal>.arrival{top:4%}
+ .screen-summon .content{padding:5px}
+ .screen-encounter .content{padding:12px}
+ .screen-encounter .actions{gap:6px;margin-top:10px}
+ .screen-encounter .actions button{font-size:14px;min-height:35px;padding:5px 10px}
+}
+@media(max-width:360px) and (orientation:portrait){
+ .arrival,.reveal>.arrival{aspect-ratio:.7}
+ .arrivalText p{font-size:12px;margin-bottom:10px}
+ .arrival .arrivalText h2{font-size:1.5rem}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .screen-encounter .content{padding:7px}
+ .screen-encounter .actions{margin-top:6px}
+ .screen-encounter .actions button{min-height:31px;padding:5px 10px}
+ .screen-encounter .arrival{width:min(100%,calc(199dvh - 257px))}
+ .screen-summon .content{padding:0}
+ .arrivalText{padding-block:0}
+ .arrival .arrivalText h2{font-size:1.65rem;margin:4px 0}
+ .arrivalText p{font-size:13px;line-height:1.55;margin:.45em 0 .9em}
+ .arrivalRank,.arrivalRank .grade,.arrivalStamp{font-size:13px}
+ .reveal>.arrival{width:min(90%,136vh)}
+}
+
+/* Choosing the companion and seeing the travelling pair before departure */
+.firstScene{min-height:345px;background:linear-gradient(0deg,#081d33fa 0%,#0a233ba8 20%,#18375a00 46%),var(--scene) center/cover}
+.firstScene button.scratch{inset:0 0 24%;height:76%}
+.firstScene .meetCaption{position:absolute;inset:auto 7% 70px;text-align:center;pointer-events:none;color:#fffdeb;text-shadow:0 2px 7px #0a1c2d}
+.meetCaption b{display:block;letter-spacing:.14em;font:600 1.52rem var(--song);margin-bottom:5px;color:#ffe8a7}
+.meetCaption span{display:block;font-size:.93rem;line-height:1.6;text-wrap:balance}
+.firstActions{display:flex;gap:9px;position:absolute;bottom:18px}
+.firstActions button{padding:6px 16px;min-height:37px;border-radius:22px;font-size:.94rem;background:#17364aab;color:#fff7d7;border:1px solid #f7e1a39c;box-shadow:none}
+.firstActions button:hover{background:#35605ec2}
+.starterBonus{display:flex;align-items:center;gap:6px;padding:13px 1px;font-size:.94rem;font-weight:600;color:#216766}
+.starterBonus svg{color:#b3813b}
+.starterBonus small{margin-left:auto;color:#736041;font-weight:500}
+.creator .starters .stack .picture{height:clamp(48px,9.4dvh,78px)!important}
+.journeyPair .face.big{transform:translate(-8%,0);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent),linear-gradient(transparent,#000 6%,#000 94%,transparent);mask-composite:intersect}
+.journeyPair .journeyPet{position:absolute;bottom:10%;right:2%;height:39%!important;width:45%!important;filter:drop-shadow(-.2rem .5rem .56rem #12223db8);object-fit:contain}
+.journeyPair .heroCaption{letter-spacing:.08em;overflow-wrap:anywhere}
+@media(max-width:670px),(max-height:555px) and (orientation:landscape){
+ .creation .firstScene{height:clamp(170px,26dvh,238px);min-height:0;background:linear-gradient(90deg,#0c213803 12%,#0a1c2d42 38%,#0b223ddb 75%,#091d34ea),var(--scene) center/cover}
+ .firstScene button.scratch{inset:0 42% 0 -1%;height:100%;width:59%}
+ .firstScene .meetCaption{inset:10% 4% 29% 55%;text-align:left;display:flex;flex-direction:column;justify-content:center}
+ .meetCaption b{font-size:1.17rem;line-height:1.28;margin-bottom:4px}
+ .meetCaption span{font-size:12px;line-height:1.55}
+ .firstActions{right:4%;bottom:9%;gap:6px;justify-content:flex-end}
+ .firstActions button{min-height:33px;padding:5px 9px;font-size:12px;gap:4px}
+ .firstScene .wisps{width:60%}
+ .creator .starters .stack .picture{height:clamp(38px,6.5dvh,55px)!important}
+ .creator .starters .stack{padding:6px 0}
+ .creator .starterBonus{padding:9px 0}
+ .creator .starterBonus small{font-size:12px}
+ .creator .heading:has(+.starters){margin:6px 0}
+ .journeyPair .face.big{transform:translateX(-13%)}
+ .journeyPair .journeyPet{width:40%!important;height:48%!important;right:1%}
+}
+@media (max-height:555px) and (orientation:landscape){
+ .creation .firstScene{height:calc(100dvh - 98px);min-height:222px}
+ .firstScene .meetCaption{inset:5% 8% 20%;text-align:center;justify-content:flex-end}
+ .firstScene button.scratch{inset:0 0 37%;width:100%;height:63%}
+ .firstScene .meetCaption b{display:none}
+ .firstScene .firstActions{left:5%;right:5%;justify-content:center;bottom:4%}
+ .creation .firstScene{background:linear-gradient(0deg,#0c2338f7 4%,#0b2037a6 38%,transparent 65%),var(--scene) center/cover}
+ .firstScene .wisps{width:100%}
+ .creator .starters .stack .picture{height:42px!important}
+}
+@media(max-width:390px){
+ .firstActions button svg{display:none}
+ .creator .heading:has(+.starters) small{font-size:11px}
+ .creator .heading:has(+.starters){gap:4px}
+ .firstScene .meetCaption{inset:8% 4% 29% 52%}
+}
+@media(max-width:670px) and (max-height:680px) and (orientation:portrait){
+ .creation:has(.firstScene){min-height:0;gap:6px}
+ .creation .firstScene{height:clamp(153px,26dvh,187px)}
+ .firstScene .meetCaption{inset:5% 4% 31% 52%}
+ .firstScene .meetCaption span{font-size:11px;line-height:1.42}
+ .firstScene .firstActions{bottom:8%}
+ .creation:has(.firstScene) .steps{display:none}
+ .creation:has(.firstScene) .heading{margin:4px 0 6px}
+ .creation:has(.firstScene) .note{margin:3px 0}
+ .creation:has(.firstScene) .field{min-height:34px;padding:2px 7px}
+ .creation:has(.firstScene) .actions{margin-top:6px}
+}
+
+@media(max-width:670px) and (max-height:770px) and (orientation:portrait){
+ .screen-creation .content:has(.step2,.step3){padding:9px 12px 10px}
+ .creation.step2,.creation.step3{min-height:0;gap:7px}
+ .creation .journeyPair{height:clamp(148px,29dvh,220px)}
+ .creation .newWorld{margin:4px 0 10px;padding:12px 16px}
+ .creation.step3 .field{padding-block:4px}
+ .creation.step3 .note{margin:6px 0}
+ .creation.step3 .actions{margin-top:10px}
+ .creation.step2 .starterBonus{padding-block:6px}
+ .creation.step2 .note{margin:4px 0}
+ .creation.step2 .actions{margin-top:7px}
+ .creation.step2 .heading{margin-block:5px}
+ .creation.step2 .steps{margin-bottom:5px}
+}
+@media(max-height:693px) and (orientation:portrait){
+ .step2 .creator .heading:has(+.starters),.step3 .creator .steps,.step3 .creator .heading{display:none}
+ .creation.step2 .firstScene{height:clamp(144px,25.4dvh,173px)}
+ .creation.step3 .newWorld{margin:0 0 8px;padding:9px 13px}
+ .creation.step3 .newWorld h2{font-size:1.44rem;margin:3px 0}
+ .creation.step3 .field{margin:0;padding:3px 7px}
+ .creation.step3 .note{margin:5px 0;font-size:.88rem}
+ .creation.step3 .actions{margin-top:6px}
+ .creation.step2 .creator .tabs,.creation.step2 .creator .field{margin-bottom:3px}
+ .creation.step2 .heading{font-size:.87rem;margin:0}
+ .creation.step2 .tabs button{padding-block:4px;min-height:32px}
+ .creation.step2 .firstActions button{min-height:30px}
+ .creation.step2 .creator .stack{padding:3px 0;gap:2px}
+ .creation.step2 .creator .starterBonus{padding-block:4px}
+}
+@media(max-height:560px) and (orientation:landscape){
+ .step2 .creator .heading:has(+.starters),.step3 .creator .heading{display:none}
+ .step2 .creator .heading{margin:2px 0 5px}
+ .step2 .creator .field{margin-bottom:4px;padding-block:2px}
+ .step2 .creator .starterBonus{padding-block:5px}
+ .step2 .creator .tabs button{min-height:31px;padding-block:4px}
+ .step2 .creator .note,.step3 .creator .note{margin:3px 0}
+ .step2 .creator .actions,.step3 .creator .actions{margin-top:5px}
+ .step3 .newWorld{margin:0 0 13px;padding:clamp(12px,4dvh,24px) 20px}
+}
+@media(max-height:377px) and (orientation:landscape){
+ .step2 .creator .heading{display:none}
+ .step2 .creator .field{padding-block:0}
+ .step2 .creator .starters .stack{padding:3px 0;gap:2px}
+ .step2 .creator .starters .stack .picture{height:34px!important}
+}

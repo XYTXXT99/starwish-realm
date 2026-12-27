@@ -1,6 +1,6 @@
 import {random,range,clamp,dist,lerp} from './random.js'
 import {art,cells,sheet,surface,sprite,gradient,radial,glow,star,ellipse,stroke} from './art.js'
-import {W,H,waterline} from './terrain.js'
+import {W,H,waterline,buildWorld} from './terrain.js'
 import {drawIslands,skyLights,lightColor} from './islands.js'
 import {drawWarning,drawIntent} from './duel.js'
 import {animal} from './fauna.js'
@@ -77,8 +77,51 @@ function trail(c,w,paths,area){
  }
  c.restore()
 }
+// During idle preparation, a yielded context flushes a small batch of deferred draws.
+// Only the ground can be shared. Recreate actors and interactables from the
+// current save so a cached view never brings back loot or a completed event.
+let town
+const sceneKey=g=>[g.seed,season(g),+fair(g),...range(4,i=>g.choices[i]??'-')].join(':')
+const idle=fn=>globalThis.requestIdleCallback?requestIdleCallback(fn,{timeout:100}):setTimeout(fn,18)
+export function releaseTown(){town=null}
+export function prepareTown(g){
+ const key=sceneKey(g)
+ if(town?.key===key)return
+ const job=town={key}
+ function step(deadline){
+   if(town!==job||job.base)return
+   const end=performance.now()+min(9,deadline?.timeRemaining?.()??7)
+   if(!job.iterator)job.iterator=terrainSteps(buildWorld(g,0),g)
+   do{
+     const next=job.iterator.next()
+     if(!next.done&&next.value)next.value.getImageData(0,0,1,1)
+     if(next.done){
+       job.base=next.value
+       job.iterator=null
+       return
+     }
+   }while(performance.now()<end)
+   idle(step)
+ }
+ idle(step)
+}
 function terrain(w,g){
  if(w.area===4)return drawIslands(w,g,W,H)
+ w.sorted=w.objects.filter(o=>o.type!=='frill').sort((a,b)=>a.y-b.y)
+ if(!w.area){
+   const key=sceneKey(g)
+   if(town?.key!==key)town={key}
+   if(town.base)return town.base
+ }else if((globalThis.navigator?.deviceMemory??4)<=4){
+    releaseTown()
+ }
+ const iter=(!w.area&&town.iterator)||terrainSteps(w,g)
+ let next
+ do{next=iter.next()}while(!next.done)
+ if(!w.area)town={key:town.key,base:next.value}
+ return next.value
+}
+function* terrainSteps(w,g){
  const tile=surface(W,H),c=tile.getContext('2d',{alpha:false,willReadFrequently:true}),a=w.area,ss=season(g)
  const r=random(w.key+'terrain')
  if(!a){
@@ -87,16 +130,24 @@ function terrain(w,g){
    c.fillStyle=c.createPattern(grass,'repeat')
  }else c.fillStyle=texture(c,[0,1,0,2][a],[0,438,505,554][a])
  c.fillRect(0,0,W,H)
+ yield
  let base=['#37705b','#155863','#d4b679','#2c2f48'][a]
  let wash=[.21,.21,.11,.37][a]
  c.globalAlpha=wash;c.fillStyle=base;c.fillRect(0,0,W,H);c.globalAlpha=1
  if(ss&&a<2){c.fillStyle=['','#599c841a','#d4792f69','#d7eff6ce'][ss];c.fillRect(0,0,W,H)}
+ // These light pools have very broad, soft edges. Composite them on a
+ // quarter-scale surface, keeping grass, paths, stones and foliage at full detail.
+ const veil=surface(W/4,H/4),ink=veil.getContext('2d',{willReadFrequently:true})
+ ink.scale(.25,.25)
  for(let j=0;j<280;j++){
    let x=r.n(W),y=r.n(H)
    let col=r.of(a===3?['#1f183cad','#166985aa','#30275799']:a===2?['#fcedc985','#ffe6b7b7','#b3845656']:['#276e5881','#1638556c','#ffcf837a','#f9ff9151'])
-   grad(c,x,y,r.span(50,240),col,col.slice(0,7)+'00')
+   grad(ink,x,y,r.span(50,240),col,col.slice(0,7)+'00')
  }
+ c.drawImage(veil,0,0,W,H)
+ yield
  for(let i=0;i<24500;i++){
+   if(i%1250===0)yield c
    let x=r.n(W),y=r.n(H)
    const col=r.of(['#f7f7c25a','#244a3738','#59884038','#f9e88a91'])
    if(i%5||a>1)ellipse(c,x,y,r.span(.7,3),r.span(.4,1.6),a===3?'#c9bdff24':col)
@@ -106,6 +157,7 @@ function terrain(w,g){
     if(i%45===0){ellipse(c,x+2,y-sz,2,1.5,'#fffad7');ellipse(c,x-2,y-sz,2,1.5,'#f7d383')}
    }
  }
+ yield
  const material=a===3?['#57566c','#474460','#514962','#514665']:a===1?['#b69764','#b5996c','#a68a5b','#bb9d69']:['#edd1a0','#e3c196','#efcf9b','#e5c290']
  c.lineJoin='round';c.lineCap='round'
  const paths=w.roads.map(({a,b,bend,width})=>{
@@ -141,6 +193,7 @@ function terrain(w,g){
    }else if(a!==3&&width!==55&&r()<.18)pebble(c,x+r.span(-42,42),y+r.span(-31,31),18,11,r.span(-.22,.22),r.of(material))
   }
  }
+ yield
  if(a===0){
   // Radiating stone pavers around the well and two plazas.
   for(let [x,y,R] of [[1455,898,237],[1455,1360,151],[818,1130,104]]){
@@ -169,6 +222,7 @@ function terrain(w,g){
   c.fillStyle='#70623855';c.beginPath();c.roundRect(826,1287,285,175,20);c.fill()
   c.fillStyle='#95653e';c.beginPath();c.roundRect(831,1288,275,165,20);c.fill()
  }
+ yield
  if(a<3){
   const sea=(offset,col)=>{
    c.fillStyle=col;c.beginPath();c.moveTo(0,H)
@@ -206,8 +260,11 @@ function terrain(w,g){
   if(a===0&&open===0)sprite(c,'extra',5,x+197,1890,232)
   if(a===0&&open===2)sprite(c,'trees',3,x-155,1800,227)
  }
+ yield
  const objects=w.objects.slice().sort((a,b)=>a.y-b.y)
+ let batch=0
  for(let o of objects){
+  if(++batch%32===0)yield c
   if(o.type==='frill'){
     if(a!==0||dist(o,{x:1455,y:898})>241&&dist(o,{x:1455,y:1360})>157)sprite(c,o.pic,o.k,o.x,o.y,o.width)
   }else if(o.type==='prop'||o.type==='building'){
@@ -227,7 +284,6 @@ function terrain(w,g){
    if(r>130)ellipse(c,x+r*.04,y-r*.066,r*.45,r*.107,'#10193936',.035)
   }
  }
- w.sorted=objects.filter(o=>o.type!=='frill')
  return tile
 }
 function label(c,x,y,txt,npc=false,tag=false){

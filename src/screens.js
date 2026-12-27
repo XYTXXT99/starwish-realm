@@ -1,3 +1,4 @@
+import {firstFriend} from './first-friend.js'
 import {audioBlocked} from './sound.js'
 import {tracked} from './guide.js'
 import {unread} from './letters.js'
@@ -7,7 +8,6 @@ import {random,title,range,seed,code} from './random.js'
 import {appearance,species,worldFlavor} from './people.js'
 import {irisNames} from './atelier.js'
 import {race,toneName} from './portrait.js'
-import {drawMap} from './paint.js'
 import {areas} from './catalog.js'
 import {tales,badges,goals} from './tales.js'
 import {slots,download,recovered} from './storage.js'
@@ -31,7 +31,13 @@ export function creation(a,u,d){
  const {btn,ico,mount,face,tabs}=u
  const {look:o}=d
  const pretty=(i,n)=>String(i+1).padStart(String(n).length,'0')
- const repaint=()=>a.refresh()
+ const step=d.step
+ const repaint=()=>{
+  if(d.step===step)return a.refresh()
+  a.panel.scroll=0
+  delete a.panel.cursor
+  a.render(true)
+ }
  const randCharacter=()=>{d.look=appearance(seed(),o.male);repaint()}
  const choose=tab=>()=>a.open('mirror',{tab,target:o})
  const cycle=(label,show,fn,tab)=>row(btn(label+icon('next',13),choose(tab),'choiceHeading',false,'挑选'+label),`<div class="counter">${ico('prev',()=>{fn(-1);repaint()},'上一项'+label)}${btn(show,choose(tab),'currentTone',false,'展开'+label)}${ico('next',()=>{fn(1);repaint()},'下一项'+label)}</div>`,'cycle')
@@ -46,21 +52,26 @@ export function creation(a,u,d){
     ${row(btn(icon('shuffle',17)+'随机外观',randCharacter,'light'),btn('选择出身'+icon('arrow',16),()=>{d.step=1;repaint()},'primary'))}`
  }
  const choices=(names,j,on)=>grid(names,([t,s,id,k],i)=>btn(picture(id,k,43)+col(t,s),()=>{on(i);repaint()},'choice '+(j===i?'selected':'')),'single')
+ const companion=d.step===2?firstFriend(a,u,d):null
+ const summary=d.step===3
+ const caption=summary?(safe(d.name)+'　·　'+(d.petNames?.[d.pet]||C.creatures[d.pet])):(species[race(o)]+'　·　'+C.talents[d.talent][0])
+ const plate=companion?.art||`<div class="heroPlate ${summary?'journeyPair':''}">${face(o,'big',true)}${summary?picture('pets',d.pet,240,'journeyPet'):''}<div class="heroCaption">${caption}</div></div>`
  const flavor=worldFlavor(d.seed)
  const stages=[
   character,
   ()=>heading('选择出身', '<small>所有技能均可学习</small>')+choices(C.talents,d.talent,i=>d.talent=i)+actions(btn('上一步',()=>{d.step--;repaint()}),btn('选择旅伴'+icon('arrow',17),()=>{d.step++;repaint()},'primary')),
-  ()=>heading('选择初始幻兽')+grid([1,2,3,7],i=>btn(picture('pets',i,78)+'<b>'+C.creatures[i]+'</b>',()=>{d.pet=i;repaint()},'choice stack '+(i===d.pet?'selected':'')),'four')+note(C.quirks[d.pet])+heading('冒险难度')+tabs(C.modes,d.mode,i=>{d.mode=i;repaint()})+note(['受到的伤害大幅降低。','推荐难度。可随时调整。','受到的伤害提高 60%。'][d.mode])+actions(btn('上一步',()=>{d.step--;repaint()}),btn('前往世界'+icon('arrow',17),()=>{d.step++;repaint()},'primary')),
+  ()=>companion.options+heading('冒险难度')+tabs(C.modes,d.mode,i=>{d.mode=i;repaint()})+note(['受到的伤害大幅降低。','推荐难度。可随时调整。','受到的伤害提高 60%。'][d.mode])+actions(btn('上一步',()=>{d.step--;repaint()}),btn('前往世界'+icon('arrow',17),()=>{d.step++;repaint()},'primary')),
   ()=>heading('自己的世界')+`<div class="newWorld"><small>${C.seasons[flavor.season]}之月 · ${C.weatherNames[flavor.weather]}</small><h2>${title(d.seed)}</h2><strong>${C.modifiers[flavor.rule][0]}</strong><p>${C.modifiers[flavor.rule][1]}</p></div>
-    <label class="field">世界码<input id="worldCode" maxlength="24" value="${d.seed}" autocomplete="off">${ico('shuffle',()=>{d.seed=seed();repaint()},'生成新世界')}</label>${note('每次随机生成地形、居民与故事。用同一世界码和朋友各自探索相同的大陆。')}
+    <label class="field">世界码<input id="worldCode" maxlength="24" value="${d.seed}" autocomplete="off">${ico('shuffle',()=>{d.seed=seed();repaint()},'生成新世界')}</label>${note('同码可重现世界，进度各自保存。')}
     ${actions(btn('上一步',()=>{d.step--;repaint()}),btn('启程'+icon('arrow',17),()=>a.start(d),'primary'))}`
  ]
  mount(()=>{
+  a.previewTown(d)
   if($('#playerName'))$('#playerName').oninput=e=>d.name=safe(e.target.value).trim()
   let input=$('#worldCode')
-  if(input)input.onchange=e=>{d.seed=code(e.target.value)||d.seed;let body=$('.newWorld');let f=worldFlavor(d.seed);body.innerHTML='<small>'+C.seasons[f.season]+'之月 · '+C.weatherNames[f.weather]+'</small><h2>'+title(d.seed)+'</h2><strong>'+C.modifiers[f.rule][0]+'</strong><p>'+C.modifiers[f.rule][1]+'</p>';input.value=d.seed}
+  if(input)input.onchange=e=>{d.seed=code(e.target.value)||d.seed;let body=$('.newWorld');let f=worldFlavor(d.seed);body.innerHTML='<small>'+C.seasons[f.season]+'之月 · '+C.weatherNames[f.weather]+'</small><h2>'+title(d.seed)+'</h2><strong>'+C.modifiers[f.rule][0]+'</strong><p>'+C.modifiers[f.rule][1]+'</p>';input.value=d.seed;a.previewTown(d)}
  })
- return `<div class="creation"><div class="heroPlate">${face(o,'big',true)}<div class="heroCaption">${species[race(o)]}　·　${C.talents[d.talent][0]}</div></div>
+ return `<div class="creation step${d.step}">${plate}
  <div class="creator"><div class="steps">${['容貌','出身','旅伴','世界'].map((k,i)=>'<span class="'+(d.step===i?'current':'')+'">'+k+'</span>').join('')}</div>${stages[d.step]()}</div></div>`
 }
 export function hud(a,u){
@@ -68,7 +79,6 @@ export function hud(a,u){
  const go=k=>()=>a.open(k)
  const touch=(name,id,label,cls,key)=>`<button class="round ${cls||''}" data-input="${id}" aria-label="${label}" title="${label}">${icon(name,26)}<i></i>${key?keyCap(key):''}</button>`
  mount(()=>{
-   drawMap($('#mini'),a.v,true)
    a.syncHud(true)
  })
  return `<div id="status">

@@ -76,7 +76,11 @@ export function mountPet(a,root,i,pose){
   artFocus(c,i,k,420,79,660,660)
   cv.dataset.pose=k
  }
- refresh('wild')
+ const atlas=poseAtlas(i,'wild')
+ if(art[atlas])refresh('wild')
+ else fetchArt(atlas).then(()=>{if(!cv.dataset.pose)refresh('wild')}).catch(()=>{
+   if(cv.isConnected&&!cv.dataset.pose)a.notify('立绘加载中断，请稍后重新选择。')
+ })
  if(pose!=='wild')fetchArt(poseAtlas(i,pose)).then(()=>refresh(pose)).catch(()=>{
    if(cv.isConnected)a.notify('暂时没有加载到这个姿势，正在显示初见立绘。')
  })
