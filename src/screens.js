@@ -22,7 +22,7 @@ export function landing(a,u){
  const last=a.last(),link=code(new URLSearchParams(location.search).get('world')||'')
  let choices=last?btn(icon('play',19)+'继续旅程',()=>a.load(last.id),'begin')+btn(icon('plus',18)+'新的旅程',()=>a.newStart(),'begin alt'):btn(icon('star',23)+'开始旅程',()=>a.newStart(),'begin')
  return `<div class="titleBtns">${choices}${link?'<span class="last shared">新旅程 · '+title(link)+' · '+link+'</span>':''}${last&&!link?'<span class="last">'+last.g.name+'　·　'+last.g.world+'　第 '+last.g.day+' 日</span>':''}</div>
- <div class="titleLinks">${btn(icon('folder',19)+'存档',()=>a.open('slots'))}${btn(icon('settings',19)+'设置',()=>a.open('settings'))}${btn(icon('book',19)+'玩法',()=>a.open('help'))}</div>
+ <div class="titleLinks">${btn(icon('folder',19)+'存档',()=>a.open('slots'))}${btn(icon('settings',19)+'设置',()=>a.open('settings'))}${btn(icon('book',19)+'玩法',()=>a.open('help'))}${btn(icon('pet',19)+'画册',()=>a.open('fieldbook'))}</div>
  <div class="sound">${ico(a.config.music||a.config.se?'volume':'mute',()=>a.toggleSound(),'声音')+ico('full',()=>a.full(),'全屏')}</div>`
 }
 export function creation(a,u,d){
@@ -117,7 +117,7 @@ export function help(a,u,d){
  [['第一次抵达','点地面行走，点人物或建筑自动靠近并互动。迷路时打开地图，可以直接传送。去广场喷泉读第一封信，或点右边的祈愿，使用初始十张券。'],['自由生活','每天大约 8 分钟。打开菜单时世界暂停。农田和摊位在第二天结算，点时间就能休息。每 7 天换季，第 3、7 天为节日。'],['存档与分享','自动保存，三个独立位置。分享世界码可以重现大陆和居民，存档文件则能带走当前进度。']],
  [['电脑','WASD 或方向键移动，Shift 奔跑，E 互动，J 攻击，空格闪避，Q / F 施法，1 使用药剂。滚轮缩放。'],['手机','左下方拖动摇杆，右下方攻击和施法。也可以点目标自动寻路。设置中可切换左右手和开启自动迎击。'],['快捷操作','M 地图 · B 行囊 · P 角色 · C 同行 · T 幻兽 · R 祈愿 · K 制作 · L 手记。按 Esc 返回。']],
  [['在野外交战','点选敌人后会持续攻击，移动可取消。留意首领血条下的招式提示，金线充满时攻击落下。红圈和红色长条表示危险区域，空心圆内是安全区。弓和法杖能远程攻击。战败后在镇上醒来，不损失背包。'],['职业与装备','角色页可以切换武器、装备饰品、改变主动法术。战斗、烹饪、经营等会提升各自熟练度。'],['同行与契约','小镇居民好感达到 20 可同行，祈愿伙伴可直接入队，最多两人和一只幻兽。出战幻兽提供被动加成。']],
- [['随心建造','菜单中的家园可放置、挪动或收纳家具。选中床、灶台或镜子可直接互动。装饰可以在家居铺购买。'],['星图与委托','每个地区事件只能选择一种结局。可以慢慢积累条件，已获得的成就不会因换日丢失。普通委托每天刷新，接下的会保留。'],['信件与回忆','与朋友达到 15 好感后可以在对话中出游。35、60 好感会开启后续章节。次日去同行页的「信件与回忆」收信，回顾往事或保存合影。'],['免费祈愿','只使用游戏内获得的资源，祈愿页可以查看概率、保底和记录。连续抽取按每一抽独立结算。']]
+ [['随心建造','按 H 回家。挑选家具，再点空位摆放。移动时可与另一件家具交换位置。摆满 6 种即可每天喝茶，收集 15 种后茶会还会赠送祈愿券。'],['星图与委托','每个地区事件只能选择一种结局。可以慢慢积累条件，已获得的成就不会因换日丢失。普通委托每天刷新，接下的会保留。'],['信件与回忆','与朋友达到 15 好感后可以在对话中出游。35、60 好感会开启后续章节。次日去同行页的「信件与回忆」收信，回顾往事或保存合影。'],['免费祈愿','只使用游戏内获得的资源，祈愿页可以查看概率、保底和记录。连续抽取按每一抽独立结算。']]
  ]
  return tabs(['入门','操作','战斗','生活'],i,k=>{d.tab=k;a.refresh()})+tips[i].map(p=>text(...p)).join('')
 }

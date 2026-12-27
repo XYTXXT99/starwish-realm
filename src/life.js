@@ -114,32 +114,7 @@ export function farm(a,u,d){
  active<0?note('农田已种满。等明天再来看吧。'):heading('为 '+(active+1)+' 号田选择种子')+
  grid(C.crops.slice().sort((i,j)=>+(j===d.focus)-+(i===d.focus)),i=>btn(item(i,45)+col(M.what(i),C.growing(i)+' 天 · '+C.seedPrice(i)+' 金币'),()=>{d.index=undefined;exchange(a,()=>M.plant(g,active,i))},'choice',g.bag[0]<C.seedPrice(i)),'market'))
 }
-export function house(a,u,d){
- const {btn,tabs}=u,g=a.g
- const act=[ 'rest','rest','craft','rest','dress','journal','rest','craft','craft','fish','journal','awards','farm','harp','rest','dress']
- const selected=g.room.find(s=>s.x===d.x&&s.y===d.y)
- const stock=i=>(g.decor[i]||0)-g.room.filter(q=>q.i===i).length
- const select=(x,y)=>{
-  let at=g.room.find(q=>q.x===x&&q.y===y)
-  if(!at&&d.hold!=null&&(stock(d.hold)>0||d.move)){
-    if(d.move){d.move.x=x;d.move.y=y;d.move=null}
-    else g.room.push({x,y,i:d.hold})
-    M.tick(g,'place');d.hold=null;a.audio('good')
-  }
-  d.x=x;d.y=y;a.refresh()
- }
- const pick=selected?.i
- return `<div class="house">
- <div class="room floor${g.floor}">${range(24,j=>{
-  const x=j%6,y=Math.floor(j/6),o=g.room.find(p=>p.x===x&&p.y===y)
-  return btn(o?picture(...C.furnishing(o.i),84):(d.hold!=null?icon('plus',20):''),()=>select(x,y),'space '+(d.x===x&&d.y===y?'chosen':''),false,(o?C.furnitureNames[o.i]:'空位置')+' '+(j+1))
- }).join('')}</div><div class="inventoryBar">
- ${d.hold!=null?row(col(C.furnitureNames[d.hold],'选择要放置的空位置'),btn('取消',()=>{d.hold=null;d.move=null;a.refresh()})):
- selected?row(col(C.furnitureNames[pick]),actions(act[pick]?btn('互动',()=>a.open(act[pick]),'primary'):'',btn('移动',()=>{d.move=selected;d.hold=pick;a.refresh()}),btn('收起',()=>{g.room.splice(g.room.indexOf(selected),1);a.refresh()}))):
- note('选取下方物品后点空位摆放，点家具可移动或收起。')}
- ${heading('家园仓库',actions(btn('幻兽庭院',()=>a.open('meadow'),'primary'),btn('换地板',()=>{g.floor=(g.floor+1)%4;a.refresh()},'light'),btn('家居铺',()=>a.open('shop',{tab:2}),'light')))}
- ${grid(Object.keys(g.decor).map(Number).filter(i=>stock(i)>0),i=>btn(picture(...C.furnishing(i),48)+'<em>×'+stock(i)+'</em><small>'+C.furnitureNames[i]+'</small>',()=>{d.hold=i;d.move=null;a.refresh()},'thing '+(i===d.hold?'selected':'')),'inventory')}</div></div>`
-}
+export {house,housePrint} from './cottage.js'
 export function journal(a,u,d){
  const {btn,tabs}=u,g=a.g,i=d.tab||0
  let current=g.flavor.event[g.story],e=tales[current]
@@ -160,7 +135,7 @@ export function journal(a,u,d){
   let q=M.request(g,n.id),done=n.completed===g.day
   return row(u.face(n.look)+col(n.name+' · '+(done?'已完成':q.accepted?'已接取':'委托'),done?'明日再来':req(g,{[q.k]:q.num})+'　'+credit(1,q.prize[1])),btn('查看',()=>a.open('job',{id:n.id}),'light',done),'slot')
  },'single')
- return tabs(['星图','居民委托','旅行日志'],i,j=>{d.tab=j;a.refresh()})+[main,orders,history][i]()
+ return tabs(['星图','居民委托','旅行日志','生灵画册'],i,j=>{if(j===3){a.open('fieldbook');return}d.tab=j;a.refresh()})+[main,orders,history][i]()
 }
 export function decide(a,u,d){
  let e=tales[d.id],choice=e.choices[d.k]

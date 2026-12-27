@@ -46,6 +46,7 @@ function transform(o,icon=false) {
   buf[idx]=lerp(buf[idx],red,weight);buf[idx+1]=lerp(buf[idx+1],green,weight);buf[idx+2]=lerp(buf[idx+2],blue,weight)
  }
  for(let i=0;i<buf.length;i+=4){
+   if(index===14)buf[i+3]=clamp((buf[i+3]-135)*2.3,0,255)
    if(buf[i+3]===0)continue
    let px=(i/4%width)/unit,py=Math.floor(i/(width*4))/unit
    let lx=((px-cx)*cosine+(py-cy)*sine)/r,ly=(-(px-cx)*sine+(py-cy)*cosine)/r

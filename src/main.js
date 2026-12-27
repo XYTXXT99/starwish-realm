@@ -8,6 +8,7 @@ import {tales} from './tales.js'
 import {chime,soundInit,harp} from './sound.js'
 import {paint,layoutCamera,drawMap} from './paint.js'
 import {tracked,progress,guide} from './guide.js'
+import {fieldbook} from './fieldbook.js'
 import {meadow,meadowPrint} from './garden-view.js'
 import * as Sky from './sky.js'
 import * as O from './outings.js'
@@ -22,11 +23,11 @@ import * as C from './catalog.js'
 import * as V from './sanctuary.js'
 import * as I from './interiors.js'
 
-const screens={meadow,meadowPrint,keeper:Sky.keeper,pairs:Sky.pairs,beacon:Sky.beacon,...S,...L,...R,...E,...V,...I,...O,guide,postcard,slots:S.archive}
-const titles={meadow:'幻兽庭院',meadowPrint:'庭院合影',keeper:'守护者',pairs:'归巢 · 寻找倒影',beacon:'归航灯塔',
- guide:'行动指南',postcard:'旅行纪念画',invitations:'选择去处',album:'信件与回忆',outing:'一起出游',keepsake:'共同回忆',share:'分享世界',kitchen:'今日订单',garden:'玻璃花房',inside:'风铃镇',starmill:'星阵',away:'外出寻宝',kindred:'幻兽心愿',menu:'旅行菜单',creation:'新的旅程',settings:'游戏设置',slots:'旅行存档',bag:'行囊',help:'旅行指南',journal:'星愿手记',map:'世界地图',house:'星落小屋',character:'旅人档案',craft:'工坊',shop:'风铃集市',farm:'晨露农田',rest:'休息',clock:'节日钟楼',wish:'星辉祈愿',summon:'',results:'祈愿结果',records:'祈愿记录',pool:'心愿与兑换',odds:'祈愿规则',pets:'幻兽',pet:'幻兽图鉴',nickname:'为幻兽取名',gift:'心意',talk:'相遇',profile:'居民档案',people:'结伴同行',job:'委托',message:'旅途',trade:'交易',fBuy:'购买家具',decide:'星图抉择',fish:'垂钓',mystery:'未寄出的信',wild:'林间相遇',gateway:'旅行',ending:'归处',awards:'星辉成就',harp:'竖琴',promise:'星光誓言',dress:'换装'
+const screens={fieldbook,meadow,meadowPrint,keeper:Sky.keeper,pairs:Sky.pairs,beacon:Sky.beacon,...S,...L,...R,...E,...V,...I,...O,guide,postcard,slots:S.archive}
+const titles={fieldbook:'生灵画册',meadow:'幻兽庭院',meadowPrint:'庭院合影',keeper:'守护者',pairs:'归巢 · 寻找倒影',beacon:'归航灯塔',
+ guide:'行动指南',postcard:'旅行纪念画',invitations:'选择去处',album:'信件与回忆',outing:'一起出游',keepsake:'共同回忆',share:'分享世界',kitchen:'今日订单',garden:'玻璃花房',inside:'风铃镇',starmill:'星阵',away:'外出寻宝',kindred:'幻兽心愿',menu:'旅行菜单',creation:'新的旅程',settings:'游戏设置',slots:'旅行存档',bag:'行囊',help:'旅行指南',journal:'星愿手记',map:'世界地图',house:'星落小屋',housePrint:'小屋全家福',character:'旅人档案',craft:'工坊',shop:'风铃集市',farm:'晨露农田',rest:'休息',clock:'节日钟楼',wish:'星辉祈愿',summon:'',results:'祈愿结果',records:'祈愿记录',pool:'心愿与兑换',odds:'祈愿规则',pets:'幻兽',pet:'幻兽图鉴',nickname:'为幻兽取名',gift:'心意',talk:'相遇',profile:'居民档案',people:'结伴同行',job:'委托',message:'旅途',trade:'交易',fBuy:'购买家具',decide:'星图抉择',fish:'垂钓',mystery:'未寄出的信',wild:'林间相遇',gateway:'旅行',ending:'归处',awards:'星辉成就',harp:'竖琴',promise:'星光誓言',dress:'换装'
 }
-const wide='meadow meadowPrint keeper postcard outing inside map wish house creation people pets pool profile pet talk results menu'.split(' ')
+const wide='fieldbook meadow meadowPrint housePrint keeper postcard outing inside map wish house creation people pets pool profile pet talk results menu'.split(' ')
 const compact='guide keepsake share garden starmill kindred settings rest slots message decide odds job gateway mystery trade fBuy wild nickname fish harp promise clock'.split(' ')
 const keys={b:'bag',p:'character',l:'journal',m:'map',c:'people',t:'pets',r:'wish',h:'house',k:'craft'}
 const canvas=$('#game'),overlay=$('#overlay'),hud=$('#hud')
@@ -85,6 +86,8 @@ export class Game{
   let loading=this.loadArt=loadArt(p=>{this.progress=p;let bar=$('#loadbar');if(bar)bar.style.width=Math.floor(p*100)+'%'},()=>{this.creatorReady=true;if(this.startPending){const action=this.startPending;this.startPending=null;this.title();action()}})
   this.title()
   loading.then(()=>{this.ready=true;if(this.pending){let pending=this.pending;this.pending=null;this.title();pending()}}).catch(()=>{this.loadError=true;if(!this.g)this.close();this.titleError()})
+  const gallery=new URLSearchParams(location.search).get('gallery')
+  if(gallery!==null)this.open('fieldbook',{id:clamp(Math.trunc(Number(gallery))||3,1,28)-1})
   this.lastAt=performance.now();requestAnimationFrame(n=>this.loop(n))
  }
  titleError(){

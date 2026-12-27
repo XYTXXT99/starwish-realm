@@ -23,6 +23,7 @@ export const canRite=(g,i)=>g.ending&&g.area===4&&i>=0&&i<4&&g.sky.rites[i]===-1
 export function grant(g,i,combat=false){
  if(!canRite(g,i))return
  if(!combat&&(i===0&&!M.pay(g,meals)||i===2&&g.sky.fish<3))return
+ M.noteSighting(g,i+12)
  g.sky.rites[i]=combat?1:0
  g.stats.runes=countLights(g)
  const msg=guardians[i]+'交给你「'+hopes[i][0]+'」之光。'

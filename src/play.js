@@ -254,6 +254,7 @@ function updateFoes(v,dt){
   e.motion=Math.max(0,(e.motion||0)-dt)
   e.timer-=dt;e.aggro=Math.max(0,(e.aggro||0)-dt);e.slow=Math.max(0,e.slow-dt);e.flash=Math.max(0,e.flash-dt)
   const boss=e.k>=8,d=dist(p,e),ranged=[2,3,6].includes(e.k)
+  if(d<=379)M.noteSighting(g,e.k)
   if(d<(boss?390:285)||e.aggro>0||e.warn){
     e.dir=p.x>e.x?1:-1
     v.combat=1.6
@@ -415,6 +416,7 @@ export function update(v,dt,input){
  if(w.foes.length||v.bullets.length)updateFoes(v,dt)
  follow(v,dt)
  v.near=nearestObject(v)
+ if(w.area===4)for(let o of w.objects)if(o.type==='guardian'&&dist(o,p)<=265)M.noteSighting(g,12+o.k)
  v.effects=v.effects.filter(f=>(f.left-=dt)>0)
  v.floats=v.floats.filter(f=>(f.life-=dt)>0)
  v.camera.x=lerp(v.camera.x,p.x,1-Math.exp(-dt*12));v.camera.y=lerp(v.camera.y,p.y,1-Math.exp(-dt*12))

@@ -11,6 +11,8 @@
     "build":"node tools/build.cjs",
     "offline":"node tools/offline.cjs",
     "test:journey":"node qa/journey.cjs",
+    "test:fieldbook":"node qa/fieldbook.cjs",
+    "test:cottage":"node qa/cottage.cjs",
     "test:meadow":"node qa/meadow.cjs",
     "test:sky":"node qa/sky.cjs",
     "test:album":"node qa/album.cjs",

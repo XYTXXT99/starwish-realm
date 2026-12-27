@@ -7,12 +7,12 @@ import {bestFood} from './bonds.js'
 export const newGarden=()=>({guest:-1,visits:{}})
 export const newSky=()=>({rites:[-1,-1,-1,-1],lit:false,fish:0,leader:-1})
 export function create(seed,name,look,talent=0,mode=1,pet=1){
- let g={version:1,sky:newSky(),garden:newGarden(),seed,name,world:title(seed),look,talent,mode,day:1,time:480,area:0,x:0,y:0,
+ let g={version:1,sightings:[],sky:newSky(),garden:newGarden(),seed,name,world:title(seed),look,talent,mode,day:1,time:480,area:0,x:0,y:0,
    flavor:worldFlavor(seed),npcs:citizens(seed),skills:range(7,()=>0),level:1,xp:0,hp:100,
    bag:{0:420+(talent===2?250:0),1:320,2:10,3:0,5:4,6:2,8:2,9:4,13:3,15:3,18:2},
    gear:[0,1,2,3],equip:[0,3,-1],spells:[0,2],
    party:[],partners:[],pet,animals:{[pet]:{love:0,nick:''}},pity:[[0,0,0],[0,0,0]],wishes:[],wishTarget:[-1,-1],
-   rolls:{},history:[],visited:[0],flags:{},stats:{level:1,trip:1},choices:{},orders:[],plot:[],story:0,
+   rolls:{},history:[],visited:[0],flags:{},stats:{level:1,trip:1,observe:0},choices:{},orders:[],plot:[],story:0,
    stamps:[],notices:[],log:[],away:[],room:[{i:0,x:0,y:0},{i:1,x:3,y:1},{i:6,x:5,y:0},{i:12,x:0,y:2}],
    decor:{0:1,1:1,6:1,12:1,7:1,13:1,32:1},floor:0,store:null,chick:null,
    pickups:{},enemies:{},questCount:0,dungeon:0,furthest:0,gifted:{},edited:0,play:0,side:{},fair:[],dayMail:[],ending:false}
@@ -304,8 +304,16 @@ export function claim(g,i){
  g.stamps.push(i)
  return title+' · '+getRewards(g,{1:120,0:100})
 }
+export function noteSighting(g,i){
+ if(!Number.isInteger(i)||i<0||i>15)return
+ g.sightings??=[]
+ if(g.sightings.includes(i))return
+ g.sightings.push(i)
+ g.stats.observe=g.sightings.length
+}
 export function win(g,e){
  if(g.enemies[e.id])return
+ noteSighting(g,e.k)
  g.enemies[e.id]=true;tick(g,'kill')
  const r=stepRng(g,'combat'),boss=e.k>=8
  let prize={0:boss?180:18+r.n(20),1:boss?170:10+r.n(12),[r.of([5,6,7,8,9,10,11,18])]:boss?3:1}

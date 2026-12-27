@@ -1,0 +1,81 @@
+const assert=require('node:assert/strict')
+const fs=require('node:fs'),serve=require('../tools/serve.cjs')
+const {chromium,webkit}=require(require.resolve('playwright',{paths:[process.cwd(),process.cwd()+'/.local']}))
+const remote=process.env.URL
+const mode=process.env.BROWSER||'chromium'
+;(async()=>{
+ let browser
+ const srv=remote?null:serve(0)
+ if(srv&&!srv.listening)await require('node:events').once(srv,'listening')
+ const base=remote||'http://127.0.0.1:'+srv.address().port+'/starwish-realm/'
+ try{
+  const [{create},{appearance}]=await Promise.all(['model','people'].map(x=>import('../src/'+x+'.js')))
+  fs.mkdirSync('qa/results',{recursive:true})
+  browser=await ({chromium,webkit})[mode].launch({channel:mode==='chromium'?'chrome':undefined,headless:true})
+  const p=await browser.newPage({viewport:{width:1366,height:768},locale:'zh-CN'})
+  p.on('pageerror',e=>{console.error(e.stack);process.exitCode=1})
+  p.on('response',r=>{if(r.status()>=400){console.log(r.status(),r.url().slice(0,90));process.exitCode=1}})
+  p.setDefaultTimeout(remote?60000:14000)
+  const q=s=>p.locator(s).first(),vis=s=>q(s).waitFor({state:'visible'})
+  const find=k=>p.getByRole('button',{name:k,exact:true}).first(),go=k=>find(k).click()
+  const home=()=>p.keyboard.press('h')
+  const save=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('starwish-realm.1.0')))
+  async function snap(tag){
+    await p.waitForFunction(()=>document.querySelector('.cabinBoard canvas').getContext('2d').getImageData(290,159,1,1).data[3]===255)
+    await p.waitForTimeout(250)
+    const invalid=await p.evaluate(()=>[...document.querySelectorAll('.content,.window,.cabin,.homeTools,.cabinStock')].filter(e=>e.clientHeight>0&&e.scrollWidth>e.clientWidth+3).map(e=>e.className))
+    assert.deepEqual(invalid,[])
+    if(!process.env.FAST)await p.screenshot({path:'qa/results/house-'+tag+'.png'})
+  }
+  const g=create('ROSA41','夜风',appearance('IX'),1,0,2)
+  g.spouse=g.npcs.find(n=>n.look.male!==g.look.male).id
+  g.npcs[g.spouse].affinity=99
+  delete g.sky;delete g.garden;delete g.sightings;delete g.stats.observe
+  await p.goto(base,{waitUntil:'domcontentloaded'})
+  await p.evaluate(save=>localStorage.setItem('starwish-realm.1.0',save),JSON.stringify(g))
+  await p.reload({waitUntil:'domcontentloaded'})
+  await go('继续旅程');await vis('#nav');await home();await snap('sunlight')
+  await go(g.npcs[g.spouse].name);await vis('.screen-talk');await go('返回')
+  await go(g.name);await vis('.screen-character');await go('返回')
+  await go('星蓝帷床 1');await go('移动');await go('红丝绒沙发 10')
+  assert.equal((await save()).room[0].x,3)
+  await go('撤销');assert.equal((await save()).room[0].x,0)
+  await go('重做');assert.equal((await save()).room[0].x,3)
+  await go('撤销')
+  await go('家居铺');await vis('.screen-shop');await go('返回')
+  const pick=name=>p.locator('.cabinStock .thing').filter({hasText:name}).first().click()
+  await pick('竖琴');await snap('place')
+  await go('空位置 2')
+  await go('收起')
+  await pick('竖琴');await go('空位置 2')
+  await pick('烹饪台');await go('空位置 5')
+  await go('喝茶');await vis('.screen-message')
+  await go('确定')
+  assert(await find('今日已享用').isDisabled())
+  assert.equal((await save()).bag[0],g.bag[0]+55)
+  await go('换景');await snap('rose')
+  await go('换景');await snap('library')
+  await go('全家福');await q('.housePrint img').waitFor()
+  const out=await Promise.all([p.waitForEvent('download'),go('保存合影')])
+  const file='qa/results/house-photo.png'
+  await out[0].saveAs(file)
+  const bytes=fs.readFileSync(file)
+  assert.equal(bytes.readUInt32BE(16),1800)
+  assert.equal(bytes.readUInt32BE(20),1200)
+  assert(bytes.length>400000)
+  await go('回到小屋');await go('换景')
+  for(let [w,h] of [[390,844],[320,568],[844,390],[768,1024]]){
+    await p.setViewportSize({width:w,height:h});await snap(String(w))
+  }
+  await p.setViewportSize({width:360,height:640})
+  await pick('红木箱');await go('空位置 24')
+  await go('关闭')
+  await p.reload({waitUntil:'domcontentloaded'});await go('继续旅程');await vis('#nav');await home();await snap('restored')
+  await go('红木箱 24');await go('收起')
+  let saved=await save()
+  assert.equal(saved.floor,3)
+  assert.equal(saved.room.length,6)
+  assert.equal(saved.flags.homeTea,1)
+  console.log('Cottage passes including photo, swap, history, tea, old saves, phones and reload')
+ }finally{await browser?.close();srv?.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

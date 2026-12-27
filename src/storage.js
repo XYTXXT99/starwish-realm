@@ -14,6 +14,7 @@ const unique=a=>new Set(a).size===a.length
 const day=(d,g)=>integer(d,1,g.day)
 const keys=(obj,hi)=>Object.keys(obj).every(k=>String(+k)===k&&integer(+k,0,hi))
 function consistent(g){
+ if(g.sightings!==undefined&&(!idx(g.sightings,15)||!unique(g.sightings)))return false
  if(g.garden!==undefined){
    const z=g.garden
    if(!dict(z)||!integer(z.guest,-1,11)||!dict(z.visits,12)||!keys(z.visits,11)||!Object.values(z.visits).every(n=>integer(n,1,5)))return false
@@ -74,13 +75,13 @@ export function validate(g){
  if(g.spouse!=null&&!integer(g.spouse,0,33))return false
  if(!arr(g.log,75,l=>str(l.text,800))||!arr(g.dayMail,100,l=>str(l,500))||!arr(g.notices,100,l=>str(l,500))||!arr(g.wishes,150,k=>integer(k.pool,0,1)&&integer(k.id,0,k.pool?11:33)))return false
  if(!arr(g.pity,2,p=>idx(p,100,3)&&p.length===3)||g.pity.length!==2||!arr(g.wishTarget,2,n=>integer(n,-1,33)))return false
- if(!integer(g.dungeon,0,1e6)||!integer(g.floor,0,4)||!integer(g.furthest,0,1e6)||!between(g.xp,0,1e9))return false
+ if(!integer(g.dungeon,0,1e6)||!integer(g.floor,0,3)||!integer(g.furthest,0,1e6)||!between(g.xp,0,1e9))return false
  return consistent(g)
  }catch{return false}
 }
 export function parse(s){
  if(!s||s.length>1000000)return null
- try{const g=JSON.parse(s);if(!validate(g))return null;g.sky??=newSky();g.garden??=newGarden();return g}catch{return null}
+ try{const g=JSON.parse(s);if(!validate(g))return null;g.sky??=newSky();g.sightings??=g.sky.rites.flatMap((r,i)=>r>=0?[12+i]:[]);g.stats.observe=g.sightings.length;g.garden??=newGarden();return g}catch{return null}
 }
 function read(key){try{return localStorage.getItem(prefix+key)}catch{return null}}
 export const revision=i=>read(i)

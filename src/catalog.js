@@ -62,7 +62,7 @@ export const equipment=Array.from({length:30},(_,id)=>{
    cost:{5:1+tier,6:2+tier*2,...(tier?{7:tier*2}:{}),...(tier===3?{25:2}:{})},
    desc:['攻击','生命上限','攻击'][slots[k]]+' +'+amt+(slots[k]===0?' · '+attackStyle[k%10]:slots[k]===2?' · 行速 +'+(3+tier*2)+'%':'')}
 })
-export const furnitureNames='星蓝木床 红丝绒椅 茶桌 餐椅 衣柜 故事书架 暖壁炉 烹饪台 炼金桌 鱼缸 书桌 收藏柜 散尾葵 竖琴 老座钟 穿衣镜 雏菊白篱 花丛 夏花拱门 草垛 蜂箱 田园风车 蔷薇花圃 篝火 小喷泉 星之门 祈愿仪 星矿洞 留言板 方向牌 铜灯 庭院长椅 红木箱 旧酒桶 旅人马车 红顶水井 红莓树 玫瑰花架 蓝晶石 雏菊桶'.split(' ')
+export const furnitureNames='星蓝帷床 红丝绒沙发 茶桌 餐椅 衣柜 故事书架 暖壁炉 烹饪台 炼金桌 鱼缸 书桌 收藏柜 散尾葵 竖琴 老座钟 穿衣镜 雏菊白篱 花丛 夏花拱门 草垛 蜂箱 田园风车 蔷薇花圃 篝火 小喷泉 星之门 祈愿仪 星矿洞 留言板 方向牌 铜灯 庭院长椅 红木箱 旧酒桶 旅人马车 红顶水井 红莓树 玫瑰花架 蓝晶石 雏菊桶'.split(' ')
 export const furnishing=i=>i<16?['home',i]:i<24?['garden',i-16]:i<36?['relics',i-24]:['trees',[4,5,7,10][i-36]]
 export const furnishCost=i=>65+((i*23)%12)*19+(i===25||i===26?190:0)
 export const combatSpells=[

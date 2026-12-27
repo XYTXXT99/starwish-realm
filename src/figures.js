@@ -38,6 +38,9 @@ function body(o){
    const y=j/h,blend=clamp((y-.14)*12,0,1)
    for(let i=0;i<w;i++){
     const a=(w*j+i)*4
+    // The seventeenth sheet carries a faint translucent mist. Leave that
+    // lighting to the world, and keep the rig opaque through the fabric.
+    if(sheet==='stride17')b[a+3]=clamp((b[a+3]-102)*1.79,0,255)
     if(b[a+3]<10)continue
     const r=b[a],g=b[a+1],z=b[a+2]
     if(r>z+8&&r>=g&&g>=z-19&&r-g<87&&r>70&&(y<.2||y>.46&&y<.65||y>.66))continue
