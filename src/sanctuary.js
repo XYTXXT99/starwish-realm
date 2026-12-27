@@ -1,3 +1,4 @@
+import {walkButton} from './stroll-view.js'
 import * as M from './model.js'
 import * as C from './catalog.js'
 import {skyRef,bestFood,spirits,routeFor,journeys,caress,send,pickUp,bondThreshold} from './bonds.js'
@@ -51,7 +52,7 @@ export function pet(a,u,d){
  ):''
  const actionsForPet=t?travel:p?
   actions(btn(g.pet===i?'留在家中':'带上它',toggle,'primary'),btn('喂食',()=>a.open('gift',{pet:i})),btn('取名',()=>a.open('nickname',{id:i})),
-   btn(s[0],()=>touch(1),'natural'),btn('去庭院',()=>a.open('meadow',{id:i})),btn('画中寻物'+(p.signs===7?' ✓':''),()=>a.open('kindred',{id:i,seek:true,title:'幻兽故事'}),'light'), g.pet!==i?btn('去寻宝',()=>a.open('away',{id:i})):'')+
+   btn(s[0],()=>touch(1),'natural'),btn('去庭院',()=>a.open('meadow',{id:i})),walkButton(a,u,i),btn('画中寻物'+(p.signs===7?' ✓':''),()=>a.open('kindred',{id:i,seek:true,title:'幻兽故事'}),'light'), g.pet!==i?btn('去寻宝',()=>a.open('away',{id:i})):'')+
   (p.love>=bondThreshold||p.heart?actions(btn(icon('heart',17)+(p.heart?'回顾羁绊':'聆听心愿'),()=>a.open('kindred',{id:i}),'glint')):note('亲密度达到 16，开启专属故事。摸摸和玩耍每天可提升一次，画中寻物可得 5 点。')):
   note('可通过祈愿、孵蛋或庭院结识。庭院里每天可以款待一位客人，信任进度 '+visits(g,i)+' / '+attention(i)+'。')+
   actions(btn('邀请到庭院',()=>{if(invite(g,i))a.open('meadow',{id:i})},'primary'),btn('前往祈愿',()=>a.open('wish',{pool:1})))

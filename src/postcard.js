@@ -83,7 +83,7 @@ async function compose(g,n,entry,scene,title){
  star(c,632,87,10,'#ffe3a4');star(c,928,87,10,'#ffe3a4')
  c.restore()
  text(title,780,835,51,'#fff3d6')
- const names=[g.name,n?.name,pet>=0?petName(g,pet):''].filter(Boolean).join('   ·   ')
+ const names=[g.name,n?.name,pet>=0?(entry?.name||petName(g,pet)):''].filter(Boolean).join('   ·   ')
  text(names,780,892,30,'#f5e4b4',serif,'center',1100)
  c.strokeStyle='#f2d28d55';c.beginPath();c.moveTo(76,913);c.lineTo(1484,913);c.stroke()
  text(g.world+'    第 '+day+' 日',78,956,24,'#cbded9',sans,'left',550)
@@ -92,7 +92,7 @@ async function compose(g,n,entry,scene,title){
 }
 export function postcard(a,u,d){
  const g=a.g,n=g.npcs[d.id],entry=d.entry
- const moment=d.festival||(entry&&occasion(n,entry))
+ const moment=d.stroll||d.festival||(entry&&occasion(n,entry))
  const scene=moment?.scene||(g.time>1080&&g.area!==3?'night':views[g.area])
  const title=moment?.title||(g.pet<0?'我的旅途':'有你同行')+' · '+place[g.area]
  const download=()=>{

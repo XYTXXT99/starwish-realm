@@ -425,6 +425,38 @@ function bunting(c,k,t,night){
  }
  c.restore()
 }
+// The guide animal leaves a trace on the ground. The spacing follows the
+// route, while the glyph distinguishes paws, cloven hooves and flying animals.
+function trace(c,id,x,y,angle,side,scale=1){
+ c.save()
+ c.translate(x,y);c.rotate(angle+PI/2);c.scale(scale,scale)
+ const col='#fff7d8'
+ if([0,4,5,8,11].includes(id)){
+   star(c,0,0,7,col,.35)
+   star(c,6,4,3,'#ffe0a6')
+ }else if(id===6||id===7){
+   for(let q of [-1,1])ellipse(c,q*2.6,0,2.1,4.8,col,q*.23)
+ }else{
+   c.translate(side*4,0)
+   ellipse(c,0,1.8,4.5,3.5,col)
+   for(let q of [-1,0,1])ellipse(c,q*4,-4+abs(q)*1.6,1.55,2.07,col,q*.39)
+ }
+ c.restore()
+}
+function trailLight(c,e,t){
+ const {x,y}=e
+ const up=y-41-4*sin(t*3)
+ c.save()
+ glow(c,x,y-6,72,'#ffe292bc')
+ ellipse(c,x,y,37+sin(t*3)*4,13,'#fff2bb63')
+ c.strokeStyle='#8d5117';c.lineWidth=2;c.stroke()
+ ellipse(c,x,up,22,22,'#104950ed')
+ c.strokeStyle='#ffcd70';c.lineWidth=3;c.stroke()
+ trace(c,e.pet,x,up,-PI/2,0,1.89)
+ for(let q=0;q<5;q++)star(c,x+cos(q*2.5+t)*34,up+28*sin(q*2.5+t),3+sin(q+t*3),'#fff7b8')
+ c.restore()
+ label(c,x,up-43,e.label,false,true)
+}
 export function paint(cv,v,settings){
  const view=layoutCamera(cv,v,settings),{left,top,scale,width,height,vw,vh}=view
  const dpr=min(settings.low?1:1.6,devicePixelRatio||1)
@@ -447,7 +479,16 @@ export function paint(cv,v,settings){
  if(v.destination){
    const d=v.destination
    c.beginPath();c.ellipse(d.x,d.y,18+sin(t*7)*4,10,0,0,TAU);c.lineWidth=2.6;c.strokeStyle='#fffee4';c.stroke()
-   for(let n=0;n<v.path.length;n+=2)ellipse(c,v.path[n].x,v.path[n].y,3,2,'#fff5b9de')
+   if(w.track&&v.aim===w.track){
+     c.save()
+     c.shadowBlur=3;c.shadowColor='#6b4324'
+     for(let n=0;n<v.path.length;n++){
+       let q=v.path[n],next=v.path[n+1]||d
+       if(q.x<left-14||q.x>left+vw+14||q.y<top-14||q.y>top+vh+14)continue
+       trace(c,w.track.pet,q.x,q.y,Math.atan2(next.y-q.y,next.x-q.x),(v.path.length-n)%2?1:-1)
+     }
+     c.restore()
+   }else for(let n=0;n<v.path.length;n+=2)ellipse(c,v.path[n].x,v.path[n].y,3,2,'#fff5b9de')
  }
  const entities=[...w.sorted,...w.foes,...w.actors,...v.friends,p]
  const visible=entities.filter(e=>e.x>left-205&&e.x<left+vw+205&&e.y>top-70&&e.y<top+vh+423)
@@ -483,6 +524,7 @@ export function paint(cv,v,settings){
     default:drawObject(c,v,e,t,v.near===e,settings.labels)
    }
  }
+ if(w.track)trailLight(c,w.track,t)
  if(w.area===4)skyLights(c,v,t)
  if(w.area===0&&fair(g))bunting(c,season(g),t,g.time>=1080)
  for(let f of v.effects)effect(c,f)
@@ -546,6 +588,11 @@ export function drawMap(cv,v,small=false){
     sprite(c,e.pic,e.k,x,y,e.width*s)
    }
    if(e.type==='chest'||e.type==='event')star(c,x,y,small?5:7,'#fff4a5')
+ }
+ if(w.track){
+   const tx=(w.track.x-ox)*s,ty=(w.track.y-oy)*s
+   ellipse(c,tx,ty,small?7:13,small?7:13,'#155750')
+   star(c,tx,ty,small?6:11,'#ffd988',.46,5)
  }
  for(let e of [...w.foes,...w.actors]){
    ellipse(c,(e.x-ox)*s,(e.y-oy)*s,small?3:6,small?3:6,e.type==='npc'?'#8fffdf':'#ed574e')

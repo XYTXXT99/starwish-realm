@@ -1,3 +1,4 @@
+import {rememberWalk} from './strolls.js'
 import {arrival,highlight} from './arrival.js'
 export {encounter} from './arrival.js'
 import * as M from './model.js'
@@ -54,11 +55,15 @@ export function profile(a,u,d){
 }
 export function talk(a,u,d){
  const {g}=a,{btn}=u,n=g.npcs[d.id]
- if(!d.msg){d.msg=M.talk(g,n);a.speak()}
+ if(!d.msg){
+   const before=n.affinity,line=M.talk(g,n),memory=rememberWalk(g,n,true),gain=n.affinity-before
+   d.msg=memory?memory+(gain?'  · 好感 +'+gain:''):line
+   a.speak()
+ }
  const reply=msg=>{d.msg=msg;a.speak();a.refresh()}
  return hero(a,u,n,`<div class="speech">${d.msg}</div>`+
  grid([
-   ['聊聊',()=>{const line=M.talk(g,n);reply(n.spoke%4===1?recall(g,n)||line:line)}],
+   ['聊聊',()=>{const line=M.talk(g,n);reply(n.spoke%5===4?rememberWalk(g,n)||line:n.spoke%5===1?recall(g,n)||line:line)}],
    ['赠送礼物',()=>a.open('gift',{id:n.id}),n.gave===g.day],
    [n.id>=18?'查看档案':'居民委托',()=>a.open(n.id>=18?'profile':'job',{id:n.id}),n.completed===g.day],
    [n.affinity<15?'好感 15 出游':n.outing===g.day?'今日已出游':'一起出游',()=>a.open('invitations',{id:n.id}),n.affinity<15||n.outing===g.day]

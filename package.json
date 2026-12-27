@@ -17,6 +17,8 @@
     "test:atelier":"node qa/atelier.cjs",
     "test:controls":"node qa/controls.cjs",
     "test:performance":"node qa/performance.cjs",
+    "test:hud":"node qa/hud.cjs",
+    "test:strolls":"node qa/strolls.cjs",
     "test:scenery":"node qa/scenery.cjs",
     "test:endurance":"node qa/endurance.cjs",
     "test:arrival":"node qa/arrival.cjs",

@@ -122,7 +122,7 @@ export function journal(a,u,d){
    grid(e.choices,([n,t,c],k)=>row(col(n,t+'<br>'+req(g,c)),M.can(g,c)?btn('选择',()=>a.open('decide',{id:current,k}),'primary'):btn(g.tracking===k?'已跟踪':'怎么做',()=>a.open('guide',{pick:k}),g.tracking===k?'selected':'light'),'slot'),'single')+
    note('三选一。物品交付会扣除，累计进度会保留。每一章都可以用生活技能完成。')
  }
- const history=()=>actions(btn(icon('clock',16)+'节庆日历',()=>a.open('clock')),btn('节日回忆',()=>a.open('ribbons')))+grid(g.log,l=>row('<small>第 '+l.day+' 日</small><span>'+l.text+'</span>','','slot'),'single')
+ const history=()=>actions(btn(icon('clock',16)+'节庆日历',()=>a.open('clock')),btn('节日回忆',()=>a.open('ribbons')),btn('散步相册',()=>a.open('strollBook')))+grid(g.log,l=>row('<small>第 '+l.day+' 日</small><span>'+l.text+'</span>','','slot'),'single')
  const orders=()=>grid(g.npcs.slice(0,18).sort((a,b)=>Number(g.orders.some(o=>o.id===b.id))-Number(g.orders.some(o=>o.id===a.id))),n=>{
   let q=M.request(g,n.id),done=n.completed===g.day
   return row(u.face(n.look)+col(n.name+' · '+(done?'已完成':q.accepted?'已接取':'委托'),done?'明日再来':req(g,{[q.k]:q.num})+'　'+credit(1,q.prize[1])),btn('查看',()=>a.open('job',{id:n.id}),'light',done),'slot')

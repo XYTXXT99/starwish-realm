@@ -10,7 +10,7 @@ const pending=new Map(),failed=new Map()
 const collections=[
  [/^cast\d+$/,3,new Set()],
  [/^(frolic|nuzzle|snooze|treat)\d+$/,4,new Set()],
- [/^(cottage|library|veranda|frosthome|wildflower|pond|clouds|snow|petmeadow|petautumn|petwinter|petmidsummer|fair[0-3]|night|village|beach|vault|forest|folio\d+)$/,4,new Set()]
+ [/^(cottage|library|veranda|frosthome|wildflower|pond|clouds|snow|petmeadow|petautumn|petwinter|petmidsummer|fair[0-3]|night|village|beach|vault|forest|hearth|inn|potion|guild|forge|market|clock|bakery|glass|chapel|boat|folio\d+)$/,4,new Set()]
 ]
 function remember(k){
  for(const [re,limit,keys] of collections){

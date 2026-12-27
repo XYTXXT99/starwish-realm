@@ -4,6 +4,7 @@ import * as M from './model.js'
 import * as C from './catalog.js'
 import {intent,threatened,phase} from './duel.js'
 import {spirits} from './bonds.js'
+import {syncWalk} from './strolls.js'
 
 const stepAngle=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x)
 const byDistance=p=>(a,b)=>dist(a,p)-dist(b,p)
@@ -28,6 +29,7 @@ export function syncTeam(v){
  const changed=g.party.length!==old.filter(e=>e.type==='ally').length||g.party.some(i=>!old.some(e=>e.type==='ally'&&e.id===i))
  if(changed||!w.actors.length||v.roster!==g.partners.length)locateResidents(w,g)
  v.roster=g.partners.length
+ syncWalk(v)
  v.friends=[...g.party.map((i,j)=>({type:'ally',id:i,n:g.npcs[i],x:p.x-39-j*40,y:p.y+15,dir:1,wait:1.25+j})),
  ...(g.pet<0?[]:[{type:'pet',id:g.pet,x:p.x+45,y:p.y+22,dir:-1}])].map(k=>{
    const current=old.find(o=>o.type===k.type&&o.id===k.id)
@@ -35,10 +37,11 @@ export function syncTeam(v){
  })
 }
 export function interactables(v){
- return [...v.w.actors,...v.w.objects.filter(o=>o.label&&(o.type!=='guardian'||!v.w.foes.some(e=>e.k===12+o.k)))]
+ return [...(v.w.track?[v.w.track]:[]),...v.w.actors,...v.w.objects.filter(o=>o.label&&(o.type!=='guardian'||!v.w.foes.some(e=>e.k===12+o.k)))]
 }
 export function nearestObject(v){
  const p=v.hero
+ if(v.w.track&&dist(v.w.track,p)<78)return v.w.track
  let match=null,best=Infinity
  for(let o of interactables(v)){
   let d=dist(o.at||o,p)
@@ -67,6 +70,7 @@ export function clickMap(v,p){
    let w=e.width,h=w
    if(e.type==='building')h=w*([0,2,6].includes(e.num)?1.48:1.04)
    if(e.type==='npc'){w=61;h=109}
+   if(e.type==='stroll'&&dist({x:e.x,y:e.y-35},p)<34){hit=e;break}
    if(e.type==='farm')h=60
    if(e.type==='fish'){w=68;h=83}
    let dx=Math.abs(e.x-p.x),dy=p.y-e.y
@@ -315,8 +319,11 @@ function follow(v,dt){
     target={x:lerp(trail[j-1].x,trail[j].x,amount),y:lerp(trail[j-1].y,trail[j].y,amount)}
     length+=size
   }
-  if(length>=gap-3){
-    if(dist(target,p)<42||v.friends.slice(0,i).some(b=>dist(b,target)<35)){
+  // On a walk, the animal runs to the next bend instead of following behind.
+  const leading=a.type==='pet'&&v.aim===w.track&&w.track&&v.destination
+  if(leading)target=v.path[Math.min(2,v.path.length-1)]||w.track
+  if(leading||length>=gap-3){
+    if(!leading&&(dist(target,p)<42||v.friends.slice(0,i).some(b=>dist(b,target)<35))){
       const angle=stepAngle(p,target)+(i%2?-1:1)*1.48
       target=nearest(w,{x:p.x+cos(angle)*gap,y:p.y+sin(angle)*gap})
     }

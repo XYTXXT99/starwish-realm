@@ -8,7 +8,7 @@ import {$,note,col,picture,grid} from './ui.js'
 function approach(e){
   return e.type==='enemy'?e:e.at||e
 }
-const places=['story','carnival','beacon','guardian','building','jobs','well','wish','farm','sell','fish','wild','seat','event','chest','floor','enemy']
+const places=['stroll','story','carnival','beacon','guardian','building','jobs','well','wish','farm','sell','fish','wild','seat','event','chest','floor','enemy']
 const label=e=>e.type==='fish'?'钓鱼':e.label
 // Group the same resource or service into one button. Measure the length of the
 // actual traversable path, especially important on opposite sides of a bridge.
@@ -33,7 +33,7 @@ export function mapGroups(v,resources=false){
  }).sort((a,b)=>places.indexOf(a.e.type)-places.indexOf(b.e.type))
 }
 function pointOnImage(o){
- const high={building:.52,guardian:.43,beacon:.62,wish:.39,story:.39,carnival:.58,seat:.26}
+ const high={stroll:.47,building:.52,guardian:.43,beacon:.62,wish:.39,story:.39,carnival:.58,seat:.26}
  return {x:o.x,y:o.y-o.width*(high[o.type]||0)}
 }
 export function map(a,u,d){

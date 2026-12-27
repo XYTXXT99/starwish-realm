@@ -44,6 +44,13 @@ function consistent(g){
  if(![g.gear,g.spells,g.party,g.partners,g.stamps,g.visited,g.orders.map(o=>o.id),g.away.map(o=>o.id)].every(unique))return false
  if(!g.partners.every(n=>n>=18)||!g.party.every(n=>n<18||g.partners.includes(n))||!g.stamps.every(i=>i<badges.length))return false
  if(!keys(g.animals,11)||!Object.values(g.animals).every(q=>(q.heart==null||integer(q.heart,1,2))&&(q.signs===undefined||integer(q.signs,0,7))&&['patDay','playDay','fetchDay'].every(k=>q[k]==null||day(q[k],g))))return false
+ for(const pet of Object.values(g.animals)){
+  const w=pet.walk
+  if(w===undefined)continue
+  if(!dict(w)||!integer(w.start,0,11)||w.start===9||!integer(w.friend,0,33)||(w.friend>=11&&!g.partners.includes(w.friend))||!integer(w.choice,-1,1)||!day(w.day,g))return false
+  if(w.mentioned!==undefined&&(w.mentioned!==true||!w.done))return false
+  if(w.done!==undefined&&(!day(w.done,g)||w.done<w.day||w.choice<0||!look(w.look)||!str(w.name,16)||!w.name.trim()))return false
+ }
  if(!g.away.every(t=>t.end===t.start+t.where+1))return false
  if(!g.plot.every(p=>p===null||crops.includes(p.i)&&p.when<=g.day+3))return false
  if(!unique(g.room.map(p=>p.x+':'+p.y))||!g.room.every(p=>p.x<6&&p.y<4&&g.decor[p.i]>=g.room.filter(o=>o.i===p.i).length))return false

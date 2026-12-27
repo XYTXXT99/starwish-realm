@@ -1,3 +1,4 @@
+import {reachStop} from './stroll-view.js'
 import {season,fair,can,pay,getRewards,stepRng,catchFish,adopt,give,value,maxHP,record,petName} from './model.js'
 import {seasonsFair,festivals,creatures,services,areas,buildings} from './catalog.js'
 import {finishPeace} from './sky.js'
@@ -100,6 +101,7 @@ export function act(a,e){
   case 'farm':return a.open('farm',{index:e.index})
   case 'story':return a.open('journal')
   case 'fish':return a.open('fish')
+  case 'stroll':return reachStop(a)
   case 'wild':return a.open('wild',{e})
   case 'wish':return a.open('wish')
   case 'jobs':return a.open('journal',{tab:1})
