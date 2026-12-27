@@ -9,6 +9,7 @@ async function test(b,url,season,number,viewport){
  for(let k of lineup.slice(1,number))M.adopt(g,k)
  g.flavor.season=season
  M.give(g,{12:3,29:1})
+ if(season===3)g.time=1160
  const [width,height]=viewport
  assert(S.validate(g))
  const ctx=await b.newContext({viewport:{width,height},deviceScaleFactor:1,locale:'zh-CN',acceptDownloads:true,isMobile:width<=844,hasTouch:width<=844})

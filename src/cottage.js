@@ -1,5 +1,6 @@
 import {art,fetchArt,cells,sprite,star,glow,ellipse,radial,surface} from './art.js'
 import {actor} from './figures.js'
+import {posed,poseAtlas} from './pet-art.js'
 import {animal} from './fauna.js'
 import {furnishing,furnitureNames} from './catalog.js'
 import {range} from './random.js'
@@ -37,7 +38,7 @@ function roomPainter(cv,g,people){
     if(room[j])fixture(c,room[j].i,x,y)
     if(p?.type==='pet'){
       c.save();c.translate(x,y);c.scale(1.65,1.65)
-      animal(c,'pets',p.id,0,0,85,t,x<672?1:-1)
+      if(g.time<1080||!posed(c,p.id,'snooze',0,0,86))animal(c,'pets',p.id,0,0,85,t,x<672?1:-1)
       c.restore()
     }else if(p)actor(c,{x:x+(x<672?10:-10),y,dir:x<672?1:-1},p.look,230,t,false,true)
    }
@@ -61,12 +62,16 @@ function roomPainter(cv,g,people){
    c.restore()
  }
 }
+async function prepareRoom(g,people){
+ const pet=Object.values(people).find(p=>p.type==='pet')
+ await Promise.all([fetchArt(roomArt[g.floor]),pet&&g.time>=1080?fetchArt(poseAtlas(pet.id,'snooze')).catch(()=>{}):null])
+}
 export function housePrint(a,u){
  const g=a.g
  u.mount(async root=>{
    const frame=root.querySelector('.housePrint')
    try{
-    await fetchArt(roomArt[g.floor])
+    await prepareRoom(g,occupants(g))
     if(!frame.isConnected)return
     const cv=surface(1800,1200)
     roomPainter(cv,g,occupants(g))(1)
@@ -128,7 +133,7 @@ export function house(a,u,d){
  u.mount(async root=>{
    const cv=root.querySelector('.cabinBoard canvas')
    try{
-    await fetchArt(roomArt[g.floor])
+    await prepareRoom(g,people)
     if(!cv.isConnected)return
     const render=roomPainter(cv,g,people)
     render(0)

@@ -66,3 +66,18 @@ test('Invalid garden data is rejected and old saves migrate',()=>{
     saved.garden=state;assert(!validate(saved))
  }
 })
+
+test('Sleeping companions stay in place until woken and still play fetch at night',()=>{
+ const g=game()
+ for(let i=1;i<12;i++)adopt(g,i)
+ g.time=1190
+ const s=arrange(g)
+ for(let n=0;n<300;n++)simulate(s,.05)
+ for(let q of s.actors)if(q.id!==s.focus){
+   assert.equal(q.roam,0);assert.equal(q.x,q.home.x)
+ }
+ assert(callToPlay(s,5));assert(toss(s,690,720))
+ let caught
+ for(let n=0;n<300&&caught==null;n++)caught=simulate(s,.05)
+ assert.equal(caught,5)
+})

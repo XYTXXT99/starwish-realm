@@ -70,7 +70,7 @@ export const nominal=(id)=>[1,.76,.9,.81,.91,1.13,.84,.96,1.08,.89,1,1.09][id]
 export function arrange(g,width=1280,height=800,focus=null){
  let ids=present(g)
  if(!ids.includes(focus))focus=ids.includes(g.pet)?g.pet:ids[0]
- const scene={width,height,actors:[],focus,t:0,ball:null,tosses:0,hearts:[],seed:g.seed}
+ const scene={width,height,actors:[],night:g.time>=1080,focus,t:0,ball:null,tosses:0,hearts:[],seed:g.seed}
  if(!ids.length)return scene
  const r=random(g.seed+'playpen'+g.day)
  const others=ids.filter(i=>i!==focus).sort((a,b)=>profileHeight(b)*nominal(b)-profileHeight(a)*nominal(a))
@@ -127,7 +127,7 @@ export function toss(scene,x,y){
  if(dist(start,to)<w*.137)to.x=start.x>w*.5?inset:w-inset
  const duration=.48+dist(start,to)/(w*1.6)
  scene.ball={id:actor.id,from:start,to,x:start.x,y:start.y,t:0,up:39,duration,spin:0,stage:'throw'}
- actor.stage='fetch'
+ actor.until=0;actor.stage='fetch'
  return true
 }
 function steer(q,p,speed,dt){
@@ -151,6 +151,7 @@ export function simulate(s,dt,still=false){
    q.strideTime=max(0,q.strideTime-dt);q.hop=max(0,q.hop-dt)
    if(q.id===ball?.id)continue
    q.moving=false
+   if((s.night&&q.id!==s.focus)||q.until>s.t){q.strideTime=0;continue}
    if(!still&&s.t>=q.next){
      q.roam++
      const dir=q.roam%2===0?0:q.roam%4===1?1:-1

@@ -83,7 +83,16 @@ export function gift(a,u,d){
  (choices.length?grid(choices,(k)=>u.btn(item(k,48)+col(M.what(k),'持有 '+g.bag[k]),()=>{
    const msg=pet?M.feed(g,d.pet,k):M.gift(g,n,k)
    if(!msg)return
-   a.audio('good');if(pet&&a.stack.at(-2)?.key==='pet')a.stack.at(-2).data.msg=msg;else a.notify(msg);a.back()
+   a.audio('good')
+   const previous=a.stack.at(-2)
+   if(pet&&previous?.key==='pet'){
+     previous.data.msg=msg;previous.data.pose=k===prefer?'treat':'nuzzle'
+   }else if(pet&&previous?.key==='meadow'){
+     previous.data.msg=msg
+     const scene=previous.data.field,who=scene?.actors.find(p=>p.id===d.pet)
+     if(who){who.pose=k===prefer?'treat':'nuzzle';who.until=scene.t+5}
+   }else a.notify(msg)
+   a.back()
    if(a.panel?.key==='talk'){a.panel.data.msg=msg;a.speak();a.refresh()}
  },'choice '+(k===prefer?'selected':'')),'market'):note('没有可以赠送的物品，先去采集或购物吧。'))
 }

@@ -7,7 +7,7 @@ import {bestFood,skyRef,spirits} from './bonds.js'
 import {areas,creatures,quirks,itemNames,beastNames,petGrade,ranks} from './catalog.js'
 import {picture,icon,actions,grid,col,note,row} from './ui.js'
 
-const habitats=['wildflower','pond','clouds','snow']
+import {habitats,artFocus,poseAtlas,poseText,poseKeys,poseNames,asPose,pictureLink} from './pet-art.js'
 export const notes=[
  [1,'pond','靠一片嫩叶辨认方向。雨水太多的时候，整群会像散落的绿宝石一样顺着山路滚下去。','它把身体压得很低时，离开它脚下的圆圈。'],
  [1,'forest','伞盖上每一粒白斑都是一颗孢子。林中忽然多出一圈红伞，就知道它昨晚在这里打过喷嚏。','从树根之间穿过，用远程武器拉开距离。'],
@@ -50,11 +50,14 @@ function find(a,i){
    navigate(a.v,{x:e.x+230*Math.cos(t),y:e.y+230*Math.sin(t)})
  }
 }
-export function artPlate(c,id,t,moving){
+export function artPlate(c,id,t,moving,pose='wild'){
  const pet=id<12,k=pet?id:id-12
  const w=c.canvas.width,h=c.canvas.height
  const center=w*.5
  c.clearRect(0,0,w,h)
+ if(pet&&!moving&&pose!=='wild'){
+   artFocus(c,id,pose,center,h*.104,w*.77,h*.73,t);return
+ }
  const airborne=pet?[0,4,5,8,11].includes(k):[2,3,9,11,13,14].includes(k)
  const span=pet?[91,93,87,76,90,97,94,116,96,85,108,123][k]:65
  const stride=t*(pet?1.22:1.1)
@@ -77,7 +80,9 @@ export function fieldbook(a,u,d){
    a.refresh()
    document.querySelector('.screen-fieldbook .content').scrollTop=0
  }
- const link='https://xytxxt99.github.io/starwish-realm/?gallery='+(id+1)
+ const pose=pet&&!d.motion?asPose(d.pose):'wild'
+ const link=pictureLink(id,pose)
+ const choosePose=j=>{d.pose=poseKeys[j];d.motion=false;a.refresh()}
  const copy=async()=>{
    const el=document.querySelector('.artLink')
    try{
@@ -92,7 +97,7 @@ export function fieldbook(a,u,d){
  const data=pet?null:notes[i]
  const [area,bg,lore,tip]=data||[0,habitats[skyRef[i]],quirks[i],spirits[i][1]]
  const background=path(bg)
- const atlas=sheet(scope(id),i)[0]
+ const atlas=pet?poseAtlas(i,pose):sheet(scope(id),i)[0]
  const stats=pet?(g?.animals[i]?'已结识　·　亲密度 '+g.animals[i].love:'喜欢'+itemNames[bestFood[i]]):g?.sightings?.includes(i)?'已观察':'野外笔记'
  const feature=pet?spirits[i][3]+'　·　'+spirits[i][4]:i<8?'':patterns[i-8].map(v=>v[1]).join('　')
  const name=species(id)
@@ -104,7 +109,7 @@ export function fieldbook(a,u,d){
      if(now-old<33)return
      old=now
      const t=(now-start)/1000
-     artPlate(c,id,a.config.still&&!d.motion?0:t,d.motion)
+     artPlate(c,id,a.config.still&&!d.motion?0:t,d.motion,pose)
    }
    const ensure=async()=>{
      try{
@@ -119,15 +124,16 @@ export function fieldbook(a,u,d){
    ensure()
  })
  return tabs(indexNames,k,j=>select(first[j]))+
- `<div class="fieldBook"><div class="fieldScene" style="--scene:url('${background}')">
+ `<div class="fieldBook"><div class="fieldScene ${pose==='snooze'?'sleepy':''}" style="--scene:url('${background}')">
  <div class="reloadArt" hidden>${btn('重新展开画稿',()=>a.refresh())}</div>
- <canvas class="fieldImage" style="visibility:hidden" data-art="${id}" width="920" height="800" aria-label="${name}"></canvas>
+ <canvas class="fieldImage" style="visibility:hidden" data-pose="${pose}" data-art="${id}" width="920" height="800" aria-label="${name}"></canvas>
  ${u.ico('prev',()=>select(id-1),'上一只','pageCreature prevCreature')}${u.ico('arrow',()=>select(id+1),'下一只','pageCreature nextCreature')}
  ${btn(icon(d.motion?'book':'play',15)+(d.motion?'看立绘':'看动作'),control,'motionToggle')}</div>
  <section><small>${pet?ranks[petGrade[i]]+'　·　幻兽':areas[area][0]}　/　${stats}</small><h2>${name}</h2>
- <p>${lore}</p><p class="tactics">${tip}</p>
+ ${pet?'<div class="poseStrip">'+tabs(poseNames,d.motion?-1:poseKeys.indexOf(pose),choosePose)+'</div>':''}
+ <p>${lore}</p><p class="tactics">${pet&&pose!=='wild'?poseText(i,pose):tip}</p>
  ${feature?note(feature):''}
- ${actions(g?pet?btn('幻兽档案',()=>a.open('pet',{id:i}),'primary'):btn(area===4&&!g.ending?'完成星图后开启':'去寻找',()=>find(a,i),'primary',area===4&&!g.ending):btn('进入游戏',()=>a.close(),'primary'),btn(icon('copy',16)+'分享画册',copy,'light'))}
+ ${actions(g?pet?btn('幻兽档案',()=>a.open('pet',{id:i}),'primary'):btn(area===4&&!g.ending?'完成星图后开启':'去寻找',()=>find(a,i),'primary',area===4&&!g.ending):btn('进入游戏',()=>a.close(),'primary'),pet?btn(icon('download',16)+'小像',()=>a.open('beastPrint',{id:i,pose}),'light',false,'幻兽小像'):'',btn(icon('copy',16)+'分享画册',copy,'light'))}
  <input class="artLink" value="${link}" aria-label="画册链接" readonly hidden>
  </section></div>
  <div class="fieldLine"><span>${g?(pet?'已结识':'已观察')+' '+back[k]+' / '+list.length:'星愿大陆　·　生灵画册'}</span>

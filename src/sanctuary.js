@@ -5,7 +5,8 @@ import {invite,visits,attention} from './meadow.js'
 import {syncTeam} from './play.js'
 import {$,icon,picture,item,actions,col,row,grid,heading,note,meter,text,badge} from './ui.js'
 import {path} from './art.js'
-export const habitats=['wildflower','pond','clouds','snow']
+import {habitats,asPose,mountPet} from './pet-art.js'
+export {habitats}
 const show=(a,i)=>a.open('pet',{id:i})
 const awayText=(g,t)=>t.end<=g.day?'已归来 · 领取':'第 '+t.end+' 日归来'
 export function pets(a,u,d){
@@ -32,6 +33,7 @@ export function pet(a,u,d){
    const msg=caress(g,i,k)
    if(!msg)return
    d.msg=msg
+   d.pose=k?'frolic':'nuzzle'
    a.audio('good')
    a.refresh()
    let el=$('.petScene')
@@ -40,7 +42,7 @@ export function pet(a,u,d){
  const toggle=()=>{
   g.pet=g.pet===i?-1:i;g.hp=Math.min(g.hp,M.maxHP(g));syncTeam(a.v);a.audio('good');a.refresh()
  }
- const nav=dir=>{d.id=(i+dir+12)%12;d.msg='';a.refresh()}
+ const nav=dir=>{d.id=(i+dir+12)%12;d.msg='';d.pose=null;a.refresh()}
  const travel=t?text(C.areas[journeys[t.where][1]][0],awayText(g,t))+actions(
    t.end<=g.day?btn('收下礼物',()=>{
     const msg=pickUp(g,i)
@@ -53,8 +55,11 @@ export function pet(a,u,d){
   (p.love>=bondThreshold||p.heart?actions(btn(icon('heart',17)+(p.heart?'回顾羁绊':'聆听心愿'),()=>a.open('kindred',{id:i}),'glint')):note('亲密度达到 16，开启专属故事。每天摸摸和玩耍各可提升一次。')):
   note('可通过祈愿、孵蛋或庭院结识。庭院里每天可以款待一位客人，信任进度 '+visits(g,i)+' / '+attention(i)+'。')+
   actions(btn('邀请到庭院',()=>{if(invite(g,i))a.open('meadow',{id:i})},'primary'),btn('前往祈愿',()=>a.open('wish',{pool:1})))
- return `<div class="bio beast"><div class="petScene" style="--scene:url('${path(habitats[skyRef[i]])}')">
- ${btn(picture('pets',i,360),()=>touch(0),'scratch '+([0,4,5,8,11].includes(i)?'float':'ground'),!p||!!t,p&&!t?'摸摸'+name:'幻兽立绘')}
+ const pose=asPose(d.pose||(p&&!t&&g.time>=1080?'snooze':'wild'))
+ mount(root=>mountPet(a,root,i,pose))
+ return `<div class="bio beast"><div class="petScene ${pose==='snooze'?'sleepy':''}" style="--scene:url('${path(habitats[skyRef[i]])}')">
+ ${btn('<canvas class="petPortrait" width="840" height="840"></canvas>',()=>touch(0),'scratch '+(pose!=='snooze'&&[0,4,5,8,11].includes(i)?'float':'ground'),!p||!!t,p&&!t?'摸摸'+name:'幻兽立绘')}
+ ${btn(icon('book',14)+'画册',()=>a.open('fieldbook',{id:i,pose}),'openPoses')}
  ${ico('prev',()=>nav(-1),'上一只','backPet')+ico('next',()=>nav(1),'下一只','nextPet')}
  ${p&&!t?'<span>'+icon('heart',14)+' 轻触摸摸</span>':''}
  <div class="wisps">${Array.from({length:7},(_,j)=>'<i style="--n:'+j+'">'+icon('heart',18)+'</i>').join('')}</div></div><section>

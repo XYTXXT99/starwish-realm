@@ -1,3 +1,4 @@
+import {posed,poseAtlas} from './pet-art.js'
 import {animal,gaitPose} from './fauna.js'
 import {art,ellipse,glow,radial,gradient,star,fetchArt} from './art.js'
 import {clamp,dist} from './random.js'
@@ -28,7 +29,7 @@ function drawToy(c,b,q,t,still){
  star(c,0,0,9,'#fff3b4',.5,6)
  c.restore()
 }
-function petOnGrass(c,p,t,selected,still){
+function petOnGrass(c,p,t,selected,still,pose){
  const hop=still?0:sin(p.hop/.54*PI)*22
  const {x,y,size}=p
  if(selected){
@@ -43,7 +44,7 @@ function petOnGrass(c,p,t,selected,still){
  c.save();c.translate(x,y)
  const scale=size/68
  c.scale(scale,scale)
- animal(c,'pets',p.id,0,-hop/scale,68,still?0:t,p.dir,0,still?null:p)
+ if(!pose||!posed(c,p.id,pose,0,-hop/scale,68))animal(c,'pets',p.id,0,-hop/scale,68,still?0:t,p.dir,0,still?null:p)
  c.restore()
 }
 export function paintGarden(canvas,g,s,options={}){
@@ -62,7 +63,11 @@ export function paintGarden(canvas,g,s,options={}){
    glow(c,width*.31,height*.15,height*.175,'#ffbd5e91')
  }
  const order=s.actors.slice().sort((a,b)=>a.y-b.y)
- for(const p of order)petOnGrass(c,p,t,!options.print&&p.id===s.focus,options.still)
+ for(const p of order){
+   const selected=!options.print&&p.id===s.focus
+   const pose=s.ball?.id===p.id?null:p.pose&&p.until>s.t?p.pose:night&&!selected&&!p.strideTime?'snooze':null
+   petOnGrass(c,p,t,selected,options.still,pose)
+ }
  if(!options.print){
    const q=member(s,guest(g))
    if(q){
@@ -111,7 +116,7 @@ export function meadowPrint(a,u,d){
  u.mount(async root=>{
    const wrap=root.querySelector('.gardenPrint')
    try{
-     await fetchArt(seasonsArt[season(g)])
+     await Promise.all([fetchArt(seasonsArt[season(g)]),...sleepSheets(g,present(g))])
      if(!wrap.isConnected)return
      const canvas=document.createElement('canvas')
      canvas.width=1920;canvas.height=1200
@@ -129,8 +134,9 @@ export function meadowPrint(a,u,d){
 }
 function hit(s,point){
  const actors=s.actors.slice().sort((a,b)=>b.y-a.y)
- return actors.find(p=>dist({x:p.x,y:p.y-p.size*(p.air?.59:.4)},point)<p.size*.48)
+ return actors.find(p=>dist({x:p.x,y:p.y-p.size*(s.night&&p.id!==s.focus?.28:p.air?.59:.4)},point)<p.size*.48)
 }
+const sleepSheets=(g,ids)=>g.time<1080?[]:Array.from(new Set(ids.map(id=>poseAtlas(id,'snooze')))).map(k=>fetchArt(k).catch(()=>{}))
 export function meadow(a,u,d){
  const {g}=a,{btn,ico}=u
  const narrow=window.innerWidth<640&&window.innerHeight>window.innerWidth
@@ -149,12 +155,12 @@ export function meadow(a,u,d){
  }
  const pat=()=>{
    if(onBusy()||wild)return
-   hearts(s,p);p.hop=.4;d.msg=caress(g,id,false);a.audio('good');a.refresh()
+   hearts(s,p);p.hop=.4;p.pose='nuzzle';p.until=s.t+4;d.msg=caress(g,id,false);a.audio('good');a.refresh()
  }
  const friendship=()=>{
    const text=tea(g,id)
    if(!text)return
-   d.msg=text;hearts(s,p);p.hop=.54;a.audio(g.animals[id]?'rare':'spark');a.refresh()
+   d.msg=text;p.pose='treat';p.until=s.t+5;hearts(s,p);p.hop=.54;a.audio(g.animals[id]?'rare':'spark');a.refresh()
  }
  const guide=()=>a.open('guide',{target:petName(g,id)+'的心意',needs:{[fav]:1}})
  const controls=wild?
@@ -167,6 +173,8 @@ export function meadow(a,u,d){
    let prev=0
    const redraw=()=>paintGarden(cv,g,s,{still:a.config.still})
    redraw()
+   if(p.pose&&p.until>s.t)fetchArt(poseAtlas(p.id,p.pose)).catch(()=>{})
+   for(const sheet of sleepSheets(g,ids))sheet.then(()=>{if(cv.isConnected)redraw()})
    fetchArt(seasonsArt[season(g)]).then(()=>{if(cv.isConnected)redraw()}).catch(()=>{if(cv.isConnected)a.notify('暂时无法加载庭院画稿，仍可以玩耍。')})
    cv.onclick=e=>{
      if(onBusy())return
