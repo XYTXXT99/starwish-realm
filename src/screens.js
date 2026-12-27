@@ -103,6 +103,7 @@ export function archive(a,u,d){
   ),'slot')
  },'single')+(!d.newGame?actions(btn('导入存档',()=>$('#import').click()),a.g?btn('导出当前进度',()=>download(a.g)):''):'')
 }
+export {portable} from './portable.js'
 export function settings(a,u,d){
  let {btn,tabs,mount}=u,c=a.config
  const toggles=[['names','居民姓名'],['labels','材料名称'],['assist','自动迎击'],['still','减弱动效'],['low','省电模式'],['lefty','左手操作']]
@@ -111,7 +112,7 @@ export function settings(a,u,d){
  }))
  return grid([['music','音乐',0,100],['se','音效',0,100],['zoom','镜头',75,150]],([k,t,l,h])=>row('<b>'+t+'</b><input type="range" data-range="'+k+'" aria-label="'+t+'" min="'+l+'" max="'+h+'" value="'+Math.round(c[k]*100)+'"><small>'+Math.round(c[k]*100)+'%</small>','','setting'),'single')+
  grid(toggles,([k,t])=>btn(t+'<i class="toggle '+(c[k]?'on':'')+'"></i>',()=>{c[k]=!c[k];a.updateSettings();a.refresh()},'switch'),'two')+
- (a.g?heading('战斗难度')+tabs(C.modes,a.g.mode,i=>{a.g.mode=i;a.refresh()}):'')+actions(btn(icon('full',17)+'切换全屏',()=>a.full()),btn('完成',()=>a.back(),'primary'))
+ (a.g?heading('战斗难度')+tabs(C.modes,a.g.mode,i=>{a.g.mode=i;a.refresh()}):'')+actions(btn(icon('full',17)+'切换全屏',()=>a.full()),globalThis.STAR_EMBED?'':btn(icon('download',17)+'离线版',()=>a.open('portable')),btn('完成',()=>a.back(),'primary'))
 }
 export function help(a,u,d){
  const {tabs}=u
