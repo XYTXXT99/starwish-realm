@@ -29,9 +29,13 @@ export function pictureFill(el){
  for(let cv of el.querySelectorAll('canvas[data-pic]')){
    let [id,k]=cv.dataset.pic.split(',');k=+k
    const [a,b]=sheet(id,k)
-   if(!art[a]||!cells[a]?.[b])continue
-   const [, ,w,h]=cells[a][b],s=cv.width/Math.max(w,h)
-   sprite(cv.getContext('2d'),a,b,cv.width/2,cv.height/2,w*s,h*s,.5,.5)
+   if(!cells[a]?.[b])continue
+   const draw=()=>{
+     const [, ,w,h]=cells[a][b],s=cv.width/Math.max(w,h)
+     sprite(cv.getContext('2d'),a,b,cv.width/2,cv.height/2,w*s,h*s,.5,.5)
+   }
+   if(art[a])draw()
+   else fetchArt(a).then(()=>{if(cv.isConnected)draw()}).catch(()=>{})
  }
 }
 export function scope(){

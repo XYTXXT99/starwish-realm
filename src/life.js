@@ -62,7 +62,7 @@ export function shop(a,u,d){
  let list=sell?range(40).filter(k=>k>=5&&g.bag[k]>0):[5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29]
  if(d.potion&&!sell)list=[18,8,9,7,25,19]
  const market=()=>grid(list,k=>btn(item(k,45)+col(C.itemNames[k],(sell?'持有 '+g.bag[k]:'购入')+' · '+M.price(g,k,!sell)+' 金币'),()=>a.open('trade',{i:k,buy:!sell}),'choice'),'market')
- const decor=()=>grid(C.furnitureNames,(s,k)=>btn(picture(...C.furnishing(k),51)+col(s,C.furnishCost(k)+' 金币 · 有 '+(g.decor[k]||0)),()=>a.open('fBuy',{i:k}),'choice'),'market')
+ const decor=()=>grid(C.furnitureNames.slice(0,40),(s,k)=>btn(picture(...C.furnishing(k),51)+col(s,C.furnishCost(k)+' 金币 · 有 '+(g.decor[k]||0)),()=>a.open('fBuy',{i:k}),'choice'),'market')
  const store=()=>{
   if(g.store)return heading('今日已营业')+row(item(g.store.i,60)+col(C.itemNames[g.store.i]+' ×'+g.store.n,'次日收取货款'),credit(0,g.store.income),'slot')+note('休息到第二天后，就可以摆放新的商品。')
   list=C.edible.filter(k=>g.bag[k]>0)
@@ -122,7 +122,7 @@ export function journal(a,u,d){
    grid(e.choices,([n,t,c],k)=>row(col(n,t+'<br>'+req(g,c)),M.can(g,c)?btn('选择',()=>a.open('decide',{id:current,k}),'primary'):btn(g.tracking===k?'已跟踪':'怎么做',()=>a.open('guide',{pick:k}),g.tracking===k?'selected':'light'),'slot'),'single')+
    note('三选一。物品交付会扣除，累计进度会保留。每一章都可以用生活技能完成。')
  }
- const history=()=>grid(g.log,l=>row('<small>第 '+l.day+' 日</small><span>'+l.text+'</span>','','slot'),'single')
+ const history=()=>actions(btn(icon('clock',16)+'节庆日历',()=>a.open('clock')),btn('节日回忆',()=>a.open('ribbons')))+grid(g.log,l=>row('<small>第 '+l.day+' 日</small><span>'+l.text+'</span>','','slot'),'single')
  const orders=()=>grid(g.npcs.slice(0,18).sort((a,b)=>Number(g.orders.some(o=>o.id===b.id))-Number(g.orders.some(o=>o.id===a.id))),n=>{
   let q=M.request(g,n.id),done=n.completed===g.day
   return row(u.face(n.look)+col(n.name+' · '+(done?'已完成':q.accepted?'已接取':'委托'),done?'明日再来':req(g,{[q.k]:q.num})+'　'+credit(1,q.prize[1])),btn('查看',()=>a.open('job',{id:n.id}),'light',done),'slot')

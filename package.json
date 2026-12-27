@@ -11,6 +11,8 @@
     "build":"node tools/build.cjs",
     "offline":"node tools/offline.cjs",
     "test:journey":"node qa/journey.cjs",
+    "test:loading":"node qa/loading.cjs",
+    "test:festival":"node qa/festival.cjs",
     "test:atelier":"node qa/atelier.cjs",
     "test:controls":"node qa/controls.cjs",
     "test:fieldbook":"node qa/fieldbook.cjs",

@@ -13,7 +13,7 @@ const point=j=>[161+j%6*205.6,337+Math.floor(j/6)*164]
 function fixture(c,i,x,y){
  const [id,k]=furnishing(i)
  const [,,w,h]=cells[id][k]
- const s=Math.min(192/w,(hSize[i]||175)/h)
+ const s=Math.min(192/w,(hSize[i]||(i>=40?201:175))/h)
  c.save()
  c.translate(x,y)
  c.scale(1,.27)
@@ -45,11 +45,11 @@ function roomPainter(cv,g,people){
    c.globalCompositeOperation='screen'
    for(let j=0;j<24;j++){
      const [x,y]=point(j),i=room[j]?.i
-     if(i===6||i===23||i===30){
+     if(i===6||i===23||i===30||i===43||i===47){
        const radius=96+sin(t*4.7+j)*6+cos(t*7.2)*4
-       glow(c,x,y-(i===30?122:47),radius,'#ff802972')
+       glow(c,x,y-(i===30||i===43||i===47?122:47),radius,'#ff802972')
      }
-     if(i===9||i===26)glow(c,x,y-80,115,'#63fbff4f')
+     if(i===9||i===26||i===46)glow(c,x,y-80,115,'#63fbff4f')
    }
    const moon=g.floor===2
    glow(c,620,240,358,moon?'#749ff51d':'#fed09721')

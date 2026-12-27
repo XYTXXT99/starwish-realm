@@ -11,18 +11,9 @@ export function message(a,u,d){
 export function rest(a,u,d){
  let {g}=a
  return heading('第 '+g.day+' 日 · '+timeText(g.time),coins(g,[0]))+text('放下行囊，睡个好觉','醒来时会恢复全部生命，进入下一天。田地生长、摊位结算，野外资源和敌人也会刷新。')+
- actions(u.btn('等到傍晚',()=>{g.time=1120;a.close();a.notify('夜色渐浓，街灯亮了。')},'',g.time>=1110),u.btn('睡到明早',()=>a.dawn(),'primary'))
+ actions(u.btn(fair(g)?seasonsFair[season(g)]+' · 今日开放':'节庆日历',()=>a.open('clock'),fair(g)?'glint':''),u.btn('等到傍晚',()=>{g.time=1120;a.close();a.notify('夜色渐浓，街灯亮了。')},'',g.time>=1110),u.btn('睡到明早',()=>a.dawn(),'primary'))
 }
-export function clock(a,u,d){
- const g=a.g,k=season(g),[name,t,needs]=festivals[k]
- let open=fair(g),done=g.fair.includes(g.day)
- return text(seasonsFair[k]+' · '+name,t)+req(g,needs)+
- note(done?'已经献上礼物。':open?'今天正在举办，参与可得 3 张祈愿券与 500 金币。':'每季第 3、7 日开放。本季第 '+((g.day-1)%7+1)+' 天。')+
- actions(u.btn('参加节日',()=>{
-  if(!open||done||!pay(g,needs))return
-  g.fair.push(g.day);let m=getRewards(g,{0:500,2:3});record(g,seasonsFair[k]+' · '+m);a.audio('rare');a.jump('message',{title:'钟声响彻小镇',message:'集市的人群向你挥手，满天金色花瓣从钟楼洒下。获得 '+m})
- },'primary',!open||done||!can(g,needs)))
-}
+export {clock,fete,ribbons,inviteGuest,festivalMemory} from './fair-view.js'
 export function fish(a,u,d){
  let {g}=a
  if(!d.cast){
@@ -100,6 +91,7 @@ export function act(a,e){
    let msg=a.forage(e);if(msg){a.remove(e);a.notify(msg);a.audio(e.type==='pick'?'good':'spark')}
    return
   }
+  case 'carnival':return a.open('clock')
   case 'beacon':return a.open('beacon')
   case 'guardian':return a.open('keeper',{id:e.k,title:e.label})
   case 'event':return a.open('mystery',{e})

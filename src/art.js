@@ -42,14 +42,14 @@ export async function loadArt(progress,creatorReady){
   const queue=list.slice()
   await Promise.all(Array.from({length:5},async()=>{
     while(queue.length){
-     await fetchArt(queue.shift())
+     const key=queue.shift()
+     await fetchArt(key)
+     if(key==='faces')creatorReady?.()
      progress?.(++n/count)
     }
   }))
  }
- await group(first)
- creatorReady?.()
- await group(later)
+ await group([...first,...later])
 }
 export function sprite(c,id,i,x,y,w,h=0,ax=.5,ay=1) {
  ;[id,i]=sheet(id,i)

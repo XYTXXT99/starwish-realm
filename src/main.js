@@ -1,6 +1,6 @@
 import {InputMode,remember,refocus} from './controls.js'
 import {loadArt,path as backdrop} from './art.js'
-import {create,forage,maxHP,nextDay,pay,weather,season,needXP,record} from './model.js'
+import {create,forage,fair,maxHP,nextDay,pay,weather,season,needXP,record} from './model.js'
 import {appearance} from './people.js'
 import {seed,code,clamp,range,random} from './random.js'
 import {loadConfig,saveConfig,save,slots,parse,revision,recovered} from './storage.js'
@@ -25,11 +25,11 @@ import * as V from './sanctuary.js'
 import * as I from './interiors.js'
 
 const screens={fieldbook,meadow,meadowPrint,keeper:Sky.keeper,pairs:Sky.pairs,beacon:Sky.beacon,...S,...L,...R,...E,...V,...I,...O,guide,postcard,slots:S.archive}
-const titles={fieldbook:'生灵画册',meadow:'幻兽庭院',meadowPrint:'庭院合影',keeper:'守护者',pairs:'归巢 · 寻找倒影',beacon:'归航灯塔',
- guide:'行动指南',postcard:'旅行纪念画',invitations:'选择去处',album:'信件与回忆',outing:'一起出游',keepsake:'共同回忆',share:'分享世界',kitchen:'今日订单',garden:'玻璃花房',inside:'风铃镇',starmill:'星阵',away:'外出寻宝',kindred:'幻兽心愿',menu:'旅行菜单',creation:'新的旅程',settings:'游戏设置',slots:'旅行存档',bag:'行囊',help:'旅行指南',journal:'星愿手记',map:'世界地图',house:'星落小屋',housePrint:'小屋全家福',character:'旅人档案',craft:'工坊',shop:'风铃集市',farm:'晨露农田',rest:'休息',clock:'节日钟楼',wish:'星辉祈愿',summon:'',results:'祈愿结果',records:'祈愿记录',pool:'心愿与兑换',odds:'祈愿规则',pets:'幻兽',pet:'幻兽图鉴',nickname:'为幻兽取名',gift:'心意',talk:'相遇',profile:'居民档案',people:'结伴同行',job:'委托',message:'旅途',trade:'交易',fBuy:'购买家具',decide:'星图抉择',fish:'垂钓',mystery:'未寄出的信',wild:'林间相遇',gateway:'旅行',ending:'归处',awards:'星辉成就',harp:'竖琴',promise:'星光誓言',mirror:'星辉试衣镜',dress:'换装'
+const titles={ribbons:'节日回忆',festivalMemory:'节日纪念',fete:'相约过节',inviteGuest:'邀请同行',fieldbook:'生灵画册',meadow:'幻兽庭院',meadowPrint:'庭院合影',keeper:'守护者',pairs:'归巢 · 寻找倒影',beacon:'归航灯塔',
+ guide:'行动指南',postcard:'旅行纪念画',invitations:'选择去处',album:'信件与回忆',outing:'一起出游',keepsake:'共同回忆',share:'分享世界',kitchen:'今日订单',garden:'玻璃花房',inside:'风铃镇',starmill:'星阵',away:'外出寻宝',kindred:'幻兽心愿',menu:'旅行菜单',creation:'新的旅程',settings:'游戏设置',slots:'旅行存档',bag:'行囊',help:'旅行指南',journal:'星愿手记',map:'世界地图',house:'星落小屋',housePrint:'小屋全家福',character:'旅人档案',craft:'工坊',shop:'风铃集市',farm:'晨露农田',rest:'休息',clock:'节庆日历',wish:'星辉祈愿',summon:'',results:'祈愿结果',records:'祈愿记录',pool:'心愿与兑换',odds:'祈愿规则',pets:'幻兽',pet:'幻兽图鉴',nickname:'为幻兽取名',gift:'心意',talk:'相遇',profile:'居民档案',people:'结伴同行',job:'委托',message:'旅途',trade:'交易',fBuy:'购买家具',decide:'星图抉择',fish:'垂钓',mystery:'未寄出的信',wild:'林间相遇',gateway:'旅行',ending:'归处',awards:'星辉成就',harp:'竖琴',promise:'星光誓言',mirror:'星辉试衣镜',dress:'换装'
 }
-const wide='fieldbook meadow meadowPrint housePrint keeper mirror dress postcard outing inside map wish house creation people pets pool profile pet talk results menu'.split(' ')
-const compact='guide keepsake share garden starmill kindred settings rest slots message decide odds job gateway mystery trade fBuy wild nickname fish harp promise clock'.split(' ')
+const wide='clock fete festivalMemory fieldbook meadow meadowPrint housePrint keeper mirror dress postcard outing inside map wish house creation people pets pool profile pet talk results menu'.split(' ')
+const compact='guide keepsake share garden starmill kindred settings rest slots message decide odds job gateway mystery trade fBuy wild nickname fish harp promise'.split(' ')
 const keys={b:'bag',p:'character',l:'journal',m:'map',c:'people',t:'pets',r:'wish',h:'house',k:'craft'}
 const canvas=$('#game'),overlay=$('#overlay'),hud=$('#hud')
 function isField(e){return e.target.matches('input,select,textarea')}
@@ -51,9 +51,10 @@ export class Game{
  speak(){this.speaking=performance.now()+1900}
  notify(s){
   if(!s)return
+  const toast=$('#toast')
+  if(toast.lastElementChild?.textContent===s)return
   const el=document.createElement('div')
   el.textContent=s
-  const toast=$('#toast')
   if(toast.children.length>2)toast.firstChild.remove()
   toast.append(el);setTimeout(()=>el.remove(),2900)
  }
@@ -85,22 +86,57 @@ export class Game{
   document.body.classList.toggle('lefty',this.config.lefty)
   document.body.classList.toggle('still',this.config.still||matchMedia('(prefers-reduced-motion: reduce)').matches)
   $('#stars').innerHTML=range(38,i=>'<i style="left:'+((i*29.3)%100)+'%;top:'+((i*7.5)%80+15)+'%;animation-delay:-'+(i%11)*.83+'s"></i>').join('')
-  let loading=this.loadArt=loadArt(p=>{this.progress=p;let bar=$('#loadbar');if(bar)bar.style.width=Math.floor(p*100)+'%'},()=>{this.creatorReady=true;if(this.startPending){const action=this.startPending;this.startPending=null;this.title();action()}})
   this.title()
-  loading.then(()=>{this.ready=true;if(this.pending){let pending=this.pending;this.pending=null;this.title();pending()}}).catch(()=>{this.loadError=true;if(!this.g)this.close();this.titleError()})
   const gallery=new URLSearchParams(location.search).get('gallery')
-  if(gallery!==null)this.open('fieldbook',{id:clamp(Math.trunc(Number(gallery))||3,1,28)-1})
+  if(gallery!==null){
+    // A shared illustration can open without downloading the whole game.
+    this.deferred=true
+    this.open('fieldbook',{id:clamp(Math.trunc(Number(gallery))||3,1,28)-1})
+  }else this.prepare()
   this.lastAt=performance.now();requestAnimationFrame(n=>this.loop(n))
+ }
+ prepare(){
+  this.loadError=false
+  this.deferred=false
+  const loading=this.loadArt=loadArt(p=>{
+    this.progress=p
+    const bar=$('#loadbar')
+    if(bar)bar.style.width=Math.floor(p*100)+'%'
+  },()=>{
+    this.creatorReady=true
+    if(this.startPending){
+       const action=this.startPending;this.startPending=null
+       this.title();action()
+    }
+  })
+  loading.then(()=>{
+    if(loading!==this.loadArt)return
+    this.ready=true
+    if(this.pending){
+      const action=this.pending;this.pending=null;this.title();action()
+    }
+  }).catch(()=>{
+    if(loading!==this.loadArt)return
+    this.loadError=true
+    this.titleError()
+    if(this.panel)this.notify('部分素材没有加载。当前选择会保留，进入时将重试。')
+  })
  }
  titleError(){
   let el=$('#landing');el.innerHTML='<p>有素材未能加载，请检查网络后重试。</p><button class="begin">重新加载</button>'
-  el.querySelector('button').onclick=()=>location.reload()
+  el.querySelector('button').onclick=()=>{
+    this.title();this.prepare()
+    if(this.pending||this.startPending)this.showLoading(!!this.startPending)
+  }
+ }
+ showLoading(early){
+    $('#landing').innerHTML='<div class="wait">'+(early?'正在准备立绘':'正在铺开星图')+'<div class="meter"><i id="loadbar" style="width:'+this.progress*100+'%"></i></div></div>'
  }
  waitForAssets(fn,early=false){
    if(!this.ready&&!(early&&this.creatorReady)){
-    if(this.loadError){this.titleError();return}
+    if(this.loadError||!this.loadArt)this.prepare()
     if(early)this.startPending=fn;else this.pending=fn
-    $('#landing').innerHTML='<div class="wait">'+(early?'正在准备立绘':'正在铺开星图')+'<div class="meter"><i id="loadbar" style="width:'+this.progress*100+'%"></i></div></div>'
+    this.showLoading(early)
    }else fn()
  }
  title(){
@@ -188,7 +224,7 @@ export class Game{
    this.keys.clear();this.input.hit=false;this.held=false;this.drag=null;this.vector={x:0,y:0}
  }
  open(key,data={}){
-   if(!this.ready&&!(['creation','mirror'].includes(key)&&this.creatorReady)&&!['slots','settings','help','message'].includes(key))return this.waitForAssets(()=>this.open(key,data))
+   if(!this.ready&&!(['creation','mirror'].includes(key)&&this.creatorReady)&&!['slots','settings','help','message','fieldbook'].includes(key))return this.waitForAssets(()=>this.open(key,data))
    if(this.panel)remember(this)
    if(this.panel)this.panel.scroll=$('.content')?.scrollTop||0
    if(this.v){P.clearPath(this.v);this.v.hunt=0}
@@ -213,6 +249,7 @@ export class Game{
    this.clearFrame();this.stack=[]
    overlay.hidden=true;overlay.innerHTML='';hud.inert=false;hud.removeAttribute('aria-hidden');$('#title').inert=false;$('#title').removeAttribute('aria-hidden')
    if(this.v){this.hud();this.store()}else if(this.gameInput?.active)refocus(this)
+   if(this.deferred)this.prepare()
  }
  render(silent=false){
   this.clearFrame()
@@ -247,7 +284,7 @@ export class Game{
     $('#status .xp i').style.width=100*g.xp/needXP(g)+'%'
     $('.profile').title=g.hp+' / '+maxHP(g)+' · 角色信息'
     $('#sky').innerHTML=icon(weather(g)===1?'rain':g.time>=1080?'moon':'sun',23)
-    $('#when').textContent=C.seasons[season(g)]+' · 第'+g.day+'日　'+timeText(g.time)
+    $('#when').textContent=(fair(g)?C.seasonsFair[season(g)]:C.seasons[season(g)]+' · 第'+g.day+'日')+'　'+timeText(g.time)
     const goal=tracked(g),epilogue=g.ending&&!g.sky.lit
     $('#outlineTitle').textContent=goal?'跟踪 · '+progress(g,goal.need):g.story<6?'星图　'+(g.story+1)+' / 6':epilogue?'灯火　'+Sky.countLights(g)+' / 4':g.orders.length+' 份委托'
     $('#outline').textContent=goal?.title||tales[g.flavor.event[g.story]]?.title||(epilogue?'风栖群岛':'自由旅程')

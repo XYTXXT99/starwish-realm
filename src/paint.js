@@ -5,7 +5,7 @@ import {drawIslands,skyLights,lightColor} from './islands.js'
 import {drawWarning,drawIntent} from './duel.js'
 import {animal} from './fauna.js'
 import {actor} from './figures.js'
-import {weather,season,maxHP} from './model.js'
+import {weather,season,maxHP,fair} from './model.js'
 import {itemNames} from './catalog.js'
 
 const {PI,cos,sin,max,min,abs,round}=Math
@@ -290,6 +290,11 @@ function drawObject(c,v,o,t,near,show){
  if(type==='building'&&abs(x-g.x)<b*.55&&g.y>y-h-60&&g.y<y-19)c.globalAlpha=.41
  sprite(c,pic,k,x,y,b,h)
  c.restore()
+ if(type==='carnival'){
+   star(c,x,y-h-13+sin(t*3)*4,11,'#ffdb7c')
+   glow(c,x,y-h*.55,68,'#ffe4a142')
+   label(c,x,y-2,o.label,false,true)
+ }
  if(type==='story'){
   glow(c,x,y-h*.7,62,'#ffff9b9a')
   const float=sin(t*3)*4
@@ -333,6 +338,36 @@ export function layoutCamera(cv,v,settings){
  let vw=width/scale,vh=height/scale
  let left=clamp(v.camera.x-vw/2,0,W-vw),top=clamp(v.camera.y-vh*.56,0,H-vh)
  return {left,top,scale,width,height,vw,vh}
+}
+function bunting(c,k,t,night){
+ const colors=[
+   ['#e9849b','#fff5d2','#58ac8a'],
+   ['#68bbc3','#f3c667','#d6523e'],
+   ['#c5592e','#dba644','#a0ad65'],
+   ['#84c9eb','#b9a5ee','#faedff']
+ ][k]
+ c.save()
+ for(let [l,r,top] of [[1194,1455,692],[1455,1705,692],[1340,1550,1181]]){
+   const n=top>900?10:12,point=i=>[l+(r-l)*i/n,top+Math.sin(i*Math.PI/n)*(top>900?17:36)+sin(i+t)*.6]
+   const cord=range(n+1,point).flat()
+   if(l===1455){
+     stroke(c,[l,top,l,top+111],'#754a2d',6)
+     stroke(c,[l-1,top,l-1,top+111],'#f0bf6c',2)
+     ellipse(c,l,top,7,7,'#d79439');star(c,l,top,13,'#ffed9d')
+   }
+   stroke(c,cord,'#5c3826c9',2.8)
+   stroke(c,cord,'#ffedbc',1.05)
+   for(let i=0;i<n;i++){
+    const [x,y]=point(i),[j,h]=point(i+1)
+    c.fillStyle=colors[i%3]
+    c.beginPath();c.moveTo(x+1,y+1);c.lineTo(j-1,h+1)
+    c.lineTo((x+j)/2+sin(i+t*2)*3,(h+y)/2+18);c.closePath()
+    c.strokeStyle='#6642298c';c.lineWidth=2;c.stroke();c.fill()
+    if(night)glow(c,x,y,18,'#ffe7877a')
+    ellipse(c,x,y,2.4,2.4,'#fff3c3')
+   }
+ }
+ c.restore()
 }
 export function paint(cv,v,settings){
  const view=layoutCamera(cv,v,settings),{left,top,scale,width,height,vw,vh}=view
@@ -393,6 +428,7 @@ export function paint(cv,v,settings){
    }
  }
  if(w.area===4)skyLights(c,v,t)
+ if(w.area===0&&fair(g))bunting(c,season(g),t,g.time>=1080)
  for(let f of v.effects)effect(c,f)
  for(let b of v.bullets){
   glow(c,b.x,b.y-36,22,b.color+'cc');ellipse(c,b.x,b.y-36,7,5,'#fff',b.angle)

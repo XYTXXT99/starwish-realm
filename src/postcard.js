@@ -56,7 +56,7 @@ async function compose(g,n,entry,scene,title){
  if(pet>=0){
    const [name,j]=sheet('pets',pet),[, ,w,h]=cells[name][j]
    const x=n?780:1050,y=n?787:786
-   const ratio=(n?435:549)/Math.max(w,h)
+   const ratio=(n?382:549)/Math.max(w,h)
    glow(c,x,y-168,308,'#fff7ca50')
    ellipse(c,x,y-35,170,25,'#0c203149')
    c.save()
@@ -92,7 +92,7 @@ async function compose(g,n,entry,scene,title){
 }
 export function postcard(a,u,d){
  const g=a.g,n=g.npcs[d.id],entry=d.entry
- const moment=entry&&occasion(n,entry)
+ const moment=d.festival||(entry&&occasion(n,entry))
  const scene=moment?.scene||(g.time>1080&&g.area!==3?'night':views[g.area])
  const title=moment?.title||(g.pet<0?'我的旅途':'有你同行')+' · '+place[g.area]
  const download=()=>{

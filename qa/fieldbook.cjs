@@ -38,7 +38,7 @@ const mode=process.env.BROWSER||'chromium'
      const count=await p.locator('.speciesIndex button').count()
      for(let i=0;i<count;i++){
         await p.locator('.speciesIndex button').nth(i).click()
-        await p.waitForTimeout(135)
+        await vis('.fieldImage');await p.waitForTimeout(135)
         const ink=await q('.fieldImage').evaluate(cv=>{
           const a=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data
           let n=0,cut=0

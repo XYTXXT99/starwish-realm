@@ -1,4 +1,4 @@
-import {art,fetchArt,path} from './art.js'
+import {fetchArt,path,sheet} from './art.js'
 import {animal,packForEnemy} from './fauna.js'
 import {navigate} from './play.js'
 import {range} from './random.js'
@@ -92,6 +92,7 @@ export function fieldbook(a,u,d){
  const data=pet?null:notes[i]
  const [area,bg,lore,tip]=data||[0,habitats[skyRef[i]],quirks[i],spirits[i][1]]
  const background=path(bg)
+ const atlas=sheet(scope(id),i)[0]
  const stats=pet?(g?.animals[i]?'已结识　·　亲密度 '+g.animals[i].love:'喜欢'+itemNames[bestFood[i]]):g?.sightings?.includes(i)?'已观察':'野外笔记'
  const feature=pet?spirits[i][3]+'　·　'+spirits[i][4]:i<8?'':patterns[i-8].map(v=>v[1]).join('　')
  const name=species(id)
@@ -105,13 +106,22 @@ export function fieldbook(a,u,d){
      const t=(now-start)/1000
      artPlate(c,id,a.config.still&&!d.motion?0:t,d.motion)
    }
-   if(!pet&&d.motion)fetchArt(packForEnemy(i)).catch(()=>{if(cv.isConnected)a.notify('暂未加载到动作，正在显示立绘。')})
-   frame(start+40)
-   if(d.motion||!a.config.still)a.onFrame=frame
+   const ensure=async()=>{
+     try{
+       await fetchArt(atlas)
+       if(!cv.isConnected)return
+       cv.style.visibility='visible'
+       frame(start+40)
+       if(d.motion||!a.config.still)a.onFrame=frame
+       if(d.motion)fetchArt(pet?'gait'+Math.floor(i/3):packForEnemy(i)).catch(()=>{if(cv.isConnected)a.notify('暂未加载到动作，正在显示立绘。')})
+     }catch{if(cv.isConnected)root.querySelector('.reloadArt').hidden=false}
+   }
+   ensure()
  })
  return tabs(indexNames,k,j=>select(first[j]))+
  `<div class="fieldBook"><div class="fieldScene" style="--scene:url('${background}')">
- <canvas class="fieldImage" data-art="${id}" width="920" height="800" aria-label="${name}"></canvas>
+ <div class="reloadArt" hidden>${btn('重新展开画稿',()=>a.refresh())}</div>
+ <canvas class="fieldImage" style="visibility:hidden" data-art="${id}" width="920" height="800" aria-label="${name}"></canvas>
  ${u.ico('prev',()=>select(id-1),'上一只','pageCreature prevCreature')}${u.ico('arrow',()=>select(id+1),'下一只','pageCreature nextCreature')}
  ${btn(icon(d.motion?'book':'play',15)+(d.motion?'看立绘':'看动作'),control,'motionToggle')}</div>
  <section><small>${pet?ranks[petGrade[i]]+'　·　幻兽':areas[area][0]}　/　${stats}</small><h2>${name}</h2>

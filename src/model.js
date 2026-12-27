@@ -15,7 +15,7 @@ export function create(seed,name,look,talent=0,mode=1,pet=1){
    rolls:{},history:[],visited:[0],flags:{},stats:{level:1,trip:1,observe:0},choices:{},orders:[],plot:[],story:0,
    stamps:[],notices:[],log:[],away:[],room:[{i:0,x:0,y:0},{i:1,x:3,y:1},{i:6,x:5,y:0},{i:12,x:0,y:2}],
    decor:{0:1,1:1,6:1,12:1,7:1,13:1,32:1},floor:0,store:null,chick:null,
-   pickups:{},enemies:{},questCount:0,dungeon:0,furthest:0,gifted:{},edited:0,play:0,side:{},fair:[],dayMail:[],ending:false}
+   pickups:{},enemies:{},questCount:0,dungeon:0,furthest:0,gifted:{},edited:0,play:0,side:{},fetes:[],fair:[],dayMail:[],ending:false}
  g.flavor.event=[...g.flavor.event.filter(i=>i!==5),5]
  g.hp=maxHP(g)
  g.plot=range(6,i=>i===0?{i:12,when:1}:null)
@@ -164,7 +164,7 @@ export function nextDay(g){
  if(g.sky?.leader===0){give(g,{2:1});g.dayMail.push('星邮 · 祈愿券 ×1')}
  if(g.choices[0]===0){give(g,{0:90});g.dayMail.push('渡船收入 90 金币')}
  if(g.choices[0]===1){give(g,{8:2});g.dayMail.push('月藤开花 · 月光花 ×2')}
- if(fair(g))g.dayMail.push(C.seasonsFair[season(g)]+'开始了，去钟楼看看吧！')
+ if(fair(g))g.dayMail.push(C.seasonsFair[season(g)]+'开始了！点时间打开节庆日历，可以邀约出游。')
  if(g.plot.some(p=>p&&p.when<=g.day))g.dayMail.push('农田有作物成熟了')
  if(g.animals[g.pet])g.animals[g.pet].love++
  for(const trip of g.away)if(trip.end===g.day)g.dayMail.push(petName(g,trip.id)+'带着礼物回来了，去幻兽图鉴看看吧！')

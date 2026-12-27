@@ -30,10 +30,16 @@ function consistent(g){
  if(!integer(f.season,0,3)||!integer(f.weather,0,4)||!integer(f.rule,0,4)||!unique(f.event)||f.event[5]!==5)return false
  if(g.tracking!=null&&!integer(g.tracking,0,2))return false
  if(g.story!==Object.keys(g.choices).length||!f.event.slice(0,g.story).every(k=>integer(g.choices[k],0,2))||g.ending!==(g.story===6))return false
- if(!keys(g.bag,39)||!keys(g.decor,39)||![0,1,2,3].every(k=>Number.isInteger(g.bag[k])))return false
+ if(!keys(g.bag,39)||!keys(g.decor,47)||![0,1,2,3].every(k=>Number.isInteger(g.bag[k])))return false
  if(!g.npcs.every(n=>integer(n.bday,1,28)&&integer(n.secret,0,11)&&integer(n.quest,0,1e7)&&n.grade===(n.id<25?0:n.id<30?1:n.id<33?2:3)&&['last','outing','gave','completed'].every(k=>n[k]===undefined||day(n[k],g))&&(n.spoke==null||integer(n.spoke,0,1e9))))return false
  const memory=(e,j)=>dict(e)&&integer(e.choice,0,1)&&integer(e.pet,-1,11)&&day(e.day,g)&&look(e.look)&&typeof e.opened==='boolean'&&e.chapter===j&&(j<0?integer(e.k,0,7):e.k===-1)
  if(!g.npcs.every(n=>(n.pages===undefined||arr(n.pages,3,memory))&&(n.walks===undefined||arr(n.walks,5,e=>memory(e,-1)))))return false
+ if(g.fetes!==undefined){
+   const eligible=z=>integer(z.k,0,7)&&day(z.day,g)&&integer(z.id,0,33)&&
+     (z.id<18||g.partners.includes(z.id))&&look(z.look)&&integer(z.pet,-1,11)&&(z.pet===-1||g.animals[z.pet])&&
+     z.day%7===(z.k%2?0:3)&&Math.floor(z.k/2)===(f.season+Math.floor((z.day-1)/7))%4&&g.decor[z.k+40]>0
+   if(!arr(g.fetes,8,eligible)||!unique(g.fetes.map(z=>z.k)))return false
+ }
  if(!g.equip.every((k,j)=>k===-1?j>0:g.gear.includes(k)&&equipment[k].slot===j))return false
  if(![g.gear,g.spells,g.party,g.partners,g.stamps,g.visited,g.orders.map(o=>o.id),g.away.map(o=>o.id)].every(unique))return false
  if(!g.partners.every(n=>n>=18)||!g.party.every(n=>n<18||g.partners.includes(n))||!g.stamps.every(i=>i<badges.length))return false
@@ -68,7 +74,7 @@ export function validate(g){
  if(!idx(g.gear,29)||!integer(g.equip[0],0,29)||!arr(g.equip,3,id=>integer(id,-1,29))||g.equip.length!==3||!idx(g.spells,5,2)||g.spells.length!==2)return false
  if(!idx(g.party,33,2)||!idx(g.partners,33,34)||!idx(g.visited,4)||!idx(g.stamps,badges.length-1)||!idx(g.fair,1e6)||!integer(g.pet,-1,11)||g.pet>=0&&!g.animals[g.pet])return false
  if(!Object.entries(g.animals).every(([k,q])=>integer(+k,0,11)&&str(q.nick,16)&&integer(q.love,0,1e8)))return false
- if(!arr(g.plot,6,p=>!p||integer(p.i,0,39)&&integer(p.when,0,1e6))||g.plot.length!==6||!arr(g.room,48,p=>integer(p.i,0,39)&&integer(p.x,0,7)&&integer(p.y,0,5)))return false
+ if(!arr(g.plot,6,p=>!p||integer(p.i,0,39)&&integer(p.when,0,1e6))||g.plot.length!==6||!arr(g.room,24,p=>integer(p.i,0,47)&&integer(p.x,0,7)&&integer(p.y,0,5)))return false
  if(!arr(g.orders,34,e=>integer(e.id,0,33)&&integer(e.k,5,39)&&integer(e.num,1,15)&&dict(e.prize))||!idx(g.flavor.event,5,6)||g.flavor.event.length!==6||!idx(g.skills,1e11,7)||g.skills.length!==7)return false
  if(!arr(g.away,2,p=>integer(p.id,0,11)&&g.animals[p.id]&&p.id!==g.pet&&integer(p.where,0,2)&&integer(p.end,1,1e6+3)&&integer(p.start,1,g.day)))return false
  if(g.chick&&(!integer(g.chick.id,0,11)||!integer(g.chick.left,1,2)))return false
@@ -81,7 +87,7 @@ export function validate(g){
 }
 export function parse(s){
  if(!s||s.length>1000000)return null
- try{const g=JSON.parse(s);if(!validate(g))return null;g.sky??=newSky();g.sightings??=g.sky.rites.flatMap((r,i)=>r>=0?[12+i]:[]);g.stats.observe=g.sightings.length;g.garden??=newGarden();return g}catch{return null}
+ try{const g=JSON.parse(s);if(!validate(g))return null;g.fetes??=[];g.sky??=newSky();g.sightings??=g.sky.rites.flatMap((r,i)=>r>=0?[12+i]:[]);g.stats.observe=g.sightings.length;g.garden??=newGarden();return g}catch{return null}
 }
 function read(key){try{return localStorage.getItem(prefix+key)}catch{return null}}
 export const revision=i=>read(i)

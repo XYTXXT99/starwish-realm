@@ -1,0 +1,62 @@
+const assert=require('node:assert/strict')
+const serve=require('../tools/serve.cjs')
+const {chromium,webkit}=require(require.resolve('playwright',{paths:[process.cwd(),process.cwd()+'/.local']}))
+const mode=process.env.BROWSER||'chromium'
+;(async()=>{
+ let browser
+ const srv=serve(0)
+ if(!srv.listening)await require('node:events').once(srv,'listening')
+ const base='http://127.0.0.1:'+srv.address().port+'/starwish-realm/'
+ try{
+  browser=await ({chromium,webkit})[mode].launch({channel:mode==='chromium'?'chrome':undefined,headless:true})
+  const p=await browser.newPage({viewport:{width:1280,height:720},locale:'zh-CN'})
+  const errors=[],loads=[]
+  p.on('pageerror',e=>errors.push(e.message))
+  p.on('request',r=>loads.push(new URL(r.url()).pathname.split('/').pop()))
+  p.setDefaultTimeout(16000)
+  const vis=s=>p.locator(s).first().waitFor({state:'visible'})
+  const go=name=>p.getByRole('button',{name,exact:true}).first().click()
+  let block=true,release
+  const waiting=new Promise(r=>release=r)
+  await p.route('**/items.webp*',route=>block?waiting.then(()=>route.continue()):route.continue())
+  await p.route('**/wild0.webp*',route=>block?route.abort():route.continue())
+  await p.goto(base+'?gallery=3',{waitUntil:'domcontentloaded'})
+  await vis('.reloadArt')
+  block=false
+  await go('重新展开画稿')
+  await vis('.fieldImage')
+  await go('看动作')
+  await p.waitForTimeout(270)
+  assert(loads.includes('gait0.webp'))
+  for(let key of ['faces.webp','items.webp','stride01.webp','tools.webp','field.webp','wild2.webp'])assert(!loads.includes(key),key)
+  console.log('direct gallery requested',new Set(loads))
+  block=true
+  await p.unroute('**/wild0.webp*')
+  await go('进入游戏')
+  await go('开始旅程')
+  await vis('#playerName')
+  await p.locator('#playerName').fill('海风')
+  await go('挑选容貌');await go('选好啦')
+  await go('选择出身')
+  assert(await p.locator('.creator canvas.picture').count()>0)
+  block=false;release()
+  await p.waitForFunction(()=>Array.from(document.querySelectorAll('.creator canvas.picture')).every(cv=>cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data.some(x=>x>160)))
+  await go('选择旅伴');await go('前往世界');await go('启程')
+  await vis('#nav')
+  assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('starwish-realm.1.0')).name),'海风')
+  let failures=0
+  await p.route('**/paving.webp*',r=>++failures<=2?r.abort():r.continue())
+  await p.goto(base+'?world=STAY',{waitUntil:'domcontentloaded'})
+  await go('新的旅程')
+  await vis('#playerName')
+  await p.locator('#playerName').fill('雾青')
+  await p.waitForFunction(()=>document.getElementById('landing').textContent.includes('重新加载'))
+  await go('选择出身');await go('选择旅伴');await go('前往世界');await go('启程')
+  await vis('#nav')
+  const g=await p.evaluate(()=>JSON.parse(localStorage.getItem('starwish-realm.1.1')))
+  assert.equal(g.name,'雾青');assert.equal(g.seed,'STAY')
+  assert(failures>=3)
+  assert.deepEqual(errors,[])
+  console.log('Gallery, lazy items, early character preview and in-place recovery pass')
+ }finally{await browser?.close();srv.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

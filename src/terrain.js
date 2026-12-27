@@ -1,7 +1,7 @@
 import {random,dist,clamp,range} from './random.js'
-import {buildings,beastNames,areas,itemNames,creatures} from './catalog.js'
+import {seasonsFair,buildings,beastNames,areas,itemNames,creatures} from './catalog.js'
 import {archipelago} from './islands.js'
-import {season} from './model.js'
+import {season,fair} from './model.js'
 export const size=30,cols=96,rows=72,W=cols*size,H=rows*size
 const cell=(x,y)=>Math.floor(y/size)*cols+Math.floor(x/size)
 const center=i=>({x:i%cols*size+size/2,y:Math.floor(i/cols)*size+size/2})
@@ -119,7 +119,8 @@ export function buildWorld(g,area=g.area){
    reserve(q,12,20)
   }
   for(let [x,y] of [[1270,799],[1574,799],[1252,1430],[1700,1430],[812,555],[2310,601]]){
-   let q=add('seat',x,y,'relics',7,111,'长椅')
+   const special=fair(g)&&y===799&&x===1270
+   let q=special?add('carnival',x,y,'souvenirs',2*climate+Number(g.day%7===0),105,seasonsFair[climate]):add('seat',x,y,'relics',7,111,'长椅')
    reserve(q,39,19)
   }
   for(let x=775;x<=1140;x+=74)add('prop',x,1270,'garden',0,77)
